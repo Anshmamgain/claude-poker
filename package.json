@@ -1,8 +1,8 @@
 {
-  "name": "homa-poker",
+  "name": "bluff",
   "version": "1.0.0",
   "private": true,
-  "description": "HOMA Poker: poker night when Diwali splits your friends across cities. Hold'em, Omaha and Teen Patti with everyone on camera.",
+  "description": "Bluff: play poker with friends and talk every hand through with your own Claude, by voice, on your Claude plan. No API key.",
   "main": "server/index.js",
   "scripts": {
     "start": "node server/index.js",

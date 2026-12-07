@@ -21,8 +21,8 @@ const PORT = Number(process.env.PORT) || 7890;
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, '..', 'data');
 const DATA_FILE = path.join(DATA_DIR, 'rooms.json');
 const PUBLIC = path.join(__dirname, '..', 'public');
-// The game lives under a path (anshmamgain.com/homapoker). Set BASE_PATH='' to serve it at the root.
-const BASE = (process.env.BASE_PATH ?? '/homapoker').replace(/\/+$/, '');
+// The game lives under a path (anshmamgain.com/bluff). Set BASE_PATH='' to serve it at the root.
+const BASE = (process.env.BASE_PATH ?? '/bluff').replace(/\/+$/, '');
 // When the page is served through another site's rewrite, the browser opens the socket straight to this server.
 const SOCKET_URL = (process.env.PUBLIC_SOCKET_URL || '').replace(/\/+$/, '');
 const ORIGINS = (process.env.ALLOWED_ORIGINS || '').split(',').map((o) => o.trim()).filter(Boolean);
@@ -119,7 +119,7 @@ async function iceServers() {
   }
   // Our own coturn (use-auth-secret): short-lived credentials signed with the shared secret.
   if (process.env.TURN_SECRET && process.env.TURN_HOST) {
-    const username = `${Math.floor(Date.now() / 1000) + 24 * 3600}:homa`;
+    const username = `${Math.floor(Date.now() / 1000) + 24 * 3600}:bluff`;
     const credential = crypto.createHmac('sha1', process.env.TURN_SECRET).update(username).digest('base64');
     const h = process.env.TURN_HOST;
     list.push({ urls: [`turn:${h}:3478?transport=udp`, `turn:${h}:3478?transport=tcp`], username, credential });
@@ -146,7 +146,7 @@ const CONFIG = JSON.stringify({ base: BASE, socket: SOCKET_URL }).replace(/</g, 
 function page(req, res) {
   const html = fs.readFileSync(path.join(PUBLIC, 'index.html'), 'utf8')
     .replaceAll('%BASE%', BASE)
-    .replace('<!--CONFIG-->', `<script>window.HOMA_CONFIG=${CONFIG}</script>`);
+    .replace('<!--CONFIG-->', `<script>window.BLUFF_CONFIG=${CONFIG}</script>`);
   res.set('Cache-Control', 'no-cache').type('html').send(html);
 }
 
@@ -194,7 +194,7 @@ io.on('connection', (socket) => {
 
   socket.on('create', ({ table, name } = {}, cb) => {
     const code = newCode();
-    const room = wire(new Room({ code, name: String(table || '').trim().slice(0, 40) || 'HOMA Poker Night' }));
+    const room = wire(new Room({ code, name: String(table || '').trim().slice(0, 40) || 'Poker Night' }));
     rooms.set(code, room);
     const p = room.addPlayer(name);
     attach(room, p);
@@ -287,4 +287,4 @@ setInterval(() => {
 }, 3600e3).unref();
 
 loadRooms();
-server.listen(PORT, process.env.BIND || '0.0.0.0', () => console.log(`HOMA Poker running on http://localhost:${PORT}${BASE}/`));
+server.listen(PORT, process.env.BIND || '0.0.0.0', () => console.log(`Bluff running on http://localhost:${PORT}${BASE}/`));

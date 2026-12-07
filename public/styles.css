@@ -1,4 +1,4 @@
-/* HOMA Poker: a late-night Diwali home game. Peacock felt, teak rail, ivory cards, marigold for "your move". */
+/* Bluff: a late-night home game with your Claude in your ear. Peacock felt, teak rail, ivory cards, marigold for "your move". */
 :root {
   --night: #1a1320;
   --night-2: #241a2b;
@@ -597,3 +597,22 @@ input[name="code"] { text-transform: uppercase; letter-spacing: 4px; font-weight
   @keyframes flicker { 50% { opacity: .55; transform: scale(.88); } }
 }
 .watcher.speaking .tile { box-shadow: 0 0 0 3px var(--good); }
+
+/* ---------- bring your Claude ---------- */
+:root { --claude: #ff9e7a; }
+.claude-btn { border-color: rgba(255,158,122,.55); }
+.claude-btn:hover { border-color: var(--claude); color: #ffd2c2; }
+.seat.claude .nm::before {
+  content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+  background: var(--claude); box-shadow: 0 0 8px var(--claude); margin-right: 6px; vertical-align: 1px;
+}
+.chat-list .via { font-size: 13px; font-weight: 700; color: var(--claude); margin-right: 6px; }
+.steps { margin: 0; padding-left: 20px; display: grid; gap: 8px; color: var(--ivory); }
+.linkbox { display: flex; gap: 8px; }
+.linkbox input { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 14px; color: var(--muted); }
+.claude-steps ol { margin: 0 0 10px; padding-left: 20px; display: grid; gap: 8px; color: var(--muted); font-size: 17px; }
+.claude-steps ol b { color: var(--ivory); }
+.story .note { color: var(--muted-2); font-size: 15px; font-weight: 500; }
+.story blockquote { margin: 0 0 8px; font-size: 19px; line-height: 1.5; color: var(--ivory); font-style: italic; }
+.story .sig { color: var(--marigold-soft); }
+.story .sig::before { content: '- '; }

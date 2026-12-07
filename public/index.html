@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#1a1320">
-  <meta name="description" content="HOMA Poker: our own online card table. Poker and Teen Patti with the whole group on camera.">
-  <title>HOMA Poker</title>
+  <meta name="description" content="Bluff: play poker with friends and talk every hand through with your own Claude, by voice, on your Claude plan. No API key.">
+  <title>Bluff</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Hind:wght@400;500;600;700&family=Rozha+One&display=swap" rel="stylesheet">
@@ -17,7 +17,6 @@
 
   <!-- Landing -->
   <section id="landing" class="screen landing" hidden>
-    <div class="lights" aria-hidden="true"><svg class="wire" viewBox="0 0 100 60" preserveAspectRatio="none"><path d="M0 8 Q25 86 50 8 Q75 86 100 8" vector-effect="non-scaling-stroke"/></svg><i style="left:2.0%;top:14px;--d:0.00s"></i><i style="left:6.6%;top:24px;--d:0.37s"></i><i style="left:11.1%;top:32px;--d:0.74s"></i><i style="left:15.7%;top:38px;--d:1.11s"></i><i style="left:20.3%;top:43px;--d:1.48s"></i><i style="left:24.9%;top:44px;--d:1.85s"></i><i style="left:29.4%;top:43px;--d:2.22s"></i><i style="left:34.0%;top:39px;--d:0.19s"></i><i style="left:38.6%;top:32px;--d:0.56s"></i><i style="left:43.1%;top:24px;--d:0.93s"></i><i style="left:47.7%;top:15px;--d:1.30s"></i><i style="left:52.3%;top:15px;--d:1.67s"></i><i style="left:56.9%;top:24px;--d:2.04s"></i><i style="left:61.4%;top:32px;--d:0.01s"></i><i style="left:66.0%;top:39px;--d:0.38s"></i><i style="left:70.6%;top:43px;--d:0.75s"></i><i style="left:75.1%;top:44px;--d:1.12s"></i><i style="left:79.7%;top:43px;--d:1.49s"></i><i style="left:84.3%;top:38px;--d:1.86s"></i><i style="left:88.9%;top:32px;--d:2.23s"></i><i style="left:93.4%;top:24px;--d:0.20s"></i><i style="left:98.0%;top:14px;--d:0.57s"></i></div>
     <div class="landing-inner">
       <div class="hero">
         <div class="fan" aria-hidden="true">
@@ -25,15 +24,15 @@
           <div class="card big red"><b>A</b><i>&#9829;</i></div>
           <div class="card big red"><b>A</b><i>&#9830;</i></div>
         </div>
-        <p class="kicker">A Diwali side project</p>
-        <h1 class="wordmark">HOMA Poker</h1>
-        <p class="lede">Our own online card table. Poker and Teen Patti with the whole group on camera. Start a table, send the link, deal.</p>
+        <p class="kicker">Poker night, with your Claude in your ear</p>
+        <h1 class="wordmark">Bluff</h1>
+        <p class="lede">Play poker with friends. Talk every hand through with your own Claude, by voice, on your Claude plan. No API key.</p>
       </div>
       <div class="entry">
         <form id="createForm" class="entry-card" autocomplete="off">
           <h2>Start a table</h2>
           <label>Your name<input name="name" required maxlength="20" autocomplete="nickname"></label>
-          <label>Table name<input name="table" maxlength="40" value="HOMA Poker Night"></label>
+          <label>Table name<input name="table" maxlength="40" value="Poker Night"></label>
           <button class="btn primary" type="submit">Start table</button>
           <p class="hint">You'll be the host. You pick the game and approve buy-ins.</p>
         </form>
@@ -48,21 +47,28 @@
       <ul class="games" aria-label="Games at the table">
         <li>No-Limit Hold'em</li><li>Pot-Limit Omaha</li><li>3 River Omaha</li><li>Teen Patti</li><li>Teen Patti Muflis</li><li>Teen Patti AK47</li><li class="house">Teen Patti Poker</li>
       </ul>
-      <article class="story">
-        <h2>How this started</h2>
-        <p>Diwali is card night for our group, HOMA. This year we were all in different cities, so there was no table to sit around.</p>
-        <p>So I built one. Everyone is on camera, the server shuffles and deals, and a ledger tells you who pays whom at the end. It plays our house games too, like Teen Patti Poker, where the turn card and its neighbours become jokers.</p>
-        <p>Just a cool side project, made in the week before Diwali.</p>
+      <article class="story claude-steps">
+        <h2>Bring your Claude</h2>
+        <ol>
+          <li>Sit at a table and press <b>Bring your Claude</b> to copy your private link.</li>
+          <li>In Claude, open <b>Customize &gt; Connectors</b>, choose <b>Add custom connector</b>, paste the link and press <b>Add</b>.</li>
+          <li>Start voice mode and say <i>"Look at my poker table."</i> It works on every Claude plan, Free included.</li>
+        </ol>
+        <p class="note">Your Claude only ever sees your own cards. The host can switch Claude off for the whole table.</p>
       </article>
-      <footer class="credit">A side project by <a href="https://anshmamgain.com">Ansh Mamgain</a><span aria-hidden="true">·</span><a href="https://github.com/Anshmamgain/homa-poker">Code on GitHub</a></footer>
+      <article class="story">
+        <h2>Why this exists</h2>
+        <blockquote>"i was bored and I love playing poker so I made it that you can voice chat with your claude while playing poker on your plan without the api key + my favourite variations - you can add your friends as well"</blockquote>
+        <p class="sig">Ansh</p>
+      </article>
+      <footer class="credit">A side project by <a href="https://anshmamgain.com">Ansh Mamgain</a><span aria-hidden="true">·</span><a href="https://github.com/Anshmamgain/bluff">Code on GitHub</a></footer>
     </div>
   </section>
 
   <!-- Join via link -->
   <section id="joinScreen" class="screen landing" hidden>
-    <div class="lights" aria-hidden="true"><svg class="wire" viewBox="0 0 100 60" preserveAspectRatio="none"><path d="M0 8 Q25 86 50 8 Q75 86 100 8" vector-effect="non-scaling-stroke"/></svg><i style="left:2.0%;top:14px;--d:0.00s"></i><i style="left:6.6%;top:24px;--d:0.37s"></i><i style="left:11.1%;top:32px;--d:0.74s"></i><i style="left:15.7%;top:38px;--d:1.11s"></i><i style="left:20.3%;top:43px;--d:1.48s"></i><i style="left:24.9%;top:44px;--d:1.85s"></i><i style="left:29.4%;top:43px;--d:2.22s"></i><i style="left:34.0%;top:39px;--d:0.19s"></i><i style="left:38.6%;top:32px;--d:0.56s"></i><i style="left:43.1%;top:24px;--d:0.93s"></i><i style="left:47.7%;top:15px;--d:1.30s"></i><i style="left:52.3%;top:15px;--d:1.67s"></i><i style="left:56.9%;top:24px;--d:2.04s"></i><i style="left:61.4%;top:32px;--d:0.01s"></i><i style="left:66.0%;top:39px;--d:0.38s"></i><i style="left:70.6%;top:43px;--d:0.75s"></i><i style="left:75.1%;top:44px;--d:1.12s"></i><i style="left:79.7%;top:43px;--d:1.49s"></i><i style="left:84.3%;top:38px;--d:1.86s"></i><i style="left:88.9%;top:32px;--d:2.23s"></i><i style="left:93.4%;top:24px;--d:0.20s"></i><i style="left:98.0%;top:14px;--d:0.57s"></i></div>
     <div class="landing-inner narrow">
-      <h1 class="wordmark small">HOMA Poker</h1>
+      <h1 class="wordmark small">Bluff</h1>
       <form id="linkJoinForm" class="entry-card" autocomplete="off">
         <h2 id="joinTitle">Join the table</h2>
         <label>Your name<input name="name" required maxlength="20" autocomplete="nickname"></label>
@@ -78,12 +84,13 @@
   <section id="tableScreen" class="screen table-screen" hidden>
     <header class="topbar">
       <div class="brand">
-        <span class="wordmark tiny">HOMA Poker</span>
+        <span class="wordmark tiny">Bluff</span>
         <span class="table-name" id="tableName"></span>
       </div>
       <div class="top-actions">
         <button class="pill game-pill" id="gamePill" type="button"></button>
         <button class="btn small" id="inviteBtn" type="button"><span class="long">Invite friends</span><span class="short">Invite</span></button>
+        <button class="btn small claude-btn" id="claudeBtn" type="button"><span class="long">Bring your Claude</span><span class="short">Claude</span></button>
         <button class="btn small primary" id="startBtn" type="button" hidden>Start game</button>
         <button class="btn small" id="settingsBtn" type="button" hidden><span class="long">Table settings</span><span class="short">Settings</span></button>
         <button class="btn small panel-toggle" id="panelBtn" type="button">Chat</button>
@@ -97,7 +104,7 @@
         <div class="sound-banner" id="soundBanner" hidden><button class="btn small primary" id="soundBtn" type="button">Turn on table sound</button></div>
         <div class="table-wrap" id="tableWrap">
           <div class="felt">
-            <div class="felt-mark" aria-hidden="true">HOMA</div>
+            <div class="felt-mark" aria-hidden="true">BLUFF</div>
             <div class="center">
               <button class="felt-game" id="feltGame" type="button"></button>
               <div class="pot" id="pot"></div>

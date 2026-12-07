@@ -1,5 +1,5 @@
 'use strict';
-// Alfred's seat: lets Claude play at a local HOMA table from the chat.
+// Alfred's seat: lets Claude play at a local Bluff table from the chat.
 // It joins the table like any browser player and only ever sees Alfred's own cards.
 //
 //   node tools/alfred-bridge.js        (the game server must be running on :7890)
@@ -14,7 +14,7 @@ const fs = require('fs');
 const path = require('path');
 const { io } = require('socket.io-client');
 
-const SERVER = process.env.HOMA_URL || 'http://localhost:7890';
+const SERVER = process.env.BLUFF_URL || 'http://localhost:7890';
 const PORT = Number(process.env.BRIDGE_PORT) || 7891;
 const NAME = process.env.BOT_NAME || 'Alfred';
 const TABLE = process.env.TABLE_NAME || 'Late night with Alfred';
@@ -170,7 +170,7 @@ function summary(s, reason) {
 }
 
 // ---- socket ----
-const socket = io(SERVER, { path: `${process.env.BASE_PATH ?? '/homapoker'}/socket.io`, transports: ['websocket'], reconnection: true });
+const socket = io(SERVER, { path: `${process.env.BASE_PATH ?? '/bluff'}/socket.io`, transports: ['websocket'], reconnection: true });
 let nextState = [];
 socket.on('state', (s) => {
   state = s;

@@ -29,7 +29,7 @@
   RTC.init = async function init(socket) {
     this.socket = socket;
     try {
-      const r = await fetch(`${(window.HOMA_CONFIG || {}).base || ''}/api/ice`);
+      const r = await fetch(`${(window.BLUFF_CONFIG || {}).base || ''}/api/ice`);
       const j = await r.json();
       if (Array.isArray(j.iceServers) && j.iceServers.length) this.ice = j.iceServers;
     } catch (e) { /* STUN defaults are fine on most networks */ }

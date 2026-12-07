@@ -1,53 +1,80 @@
 <p align="center">
-  <a href="https://anshmamgain.com/homapoker"><img src="docs/brand/logo-128.png" width="96" alt="HOMA Poker logo: a spade-shaped flame rising from a diya"></a>
+  <a href="https://anshmamgain.com/bluff"><img src="docs/brand/logo-128.png" width="96" alt="Bluff logo: a spade inside a speech bubble"></a>
 </p>
 
-<h1 align="center">HOMA Poker</h1>
+<h1 align="center">Bluff</h1>
 
 <p align="center">
-  <b>Poker night when Diwali splits your friends across cities.</b><br>
-  Hold'em, Omaha and Teen Patti with everyone on camera, your house games, and a ledger that settles up at the end.
+  <b>Poker with your friends. Your Claude in your ear.</b><br>
+  Talk every hand through with your own Claude, by voice, on your Claude plan. No API key. Seven games, house variations included.
 </p>
 
 <p align="center">
-  <a href="https://anshmamgain.com/homapoker"><b>Play now</b></a> ·
-  <a href="#host-your-own-in-3-steps">Host your own</a> ·
+  <a href="https://anshmamgain.com/bluff"><b>Play now</b></a> ·
+  <a href="#add-your-claude-in-1-minute">Add your Claude</a> ·
   <a href="#the-games">The games</a> ·
   <a href="#how-it-works">How it works</a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/Anshmamgain/homa-poker/actions/workflows/test.yml"><img src="https://github.com/Anshmamgain/homa-poker/actions/workflows/test.yml/badge.svg" alt="Tests"></a>
+  <a href="https://github.com/Anshmamgain/bluff/actions/workflows/test.yml"><img src="https://github.com/Anshmamgain/bluff/actions/workflows/test.yml/badge.svg" alt="Tests"></a>
+  <img src="https://img.shields.io/badge/Claude-custom%20connector-FF9E7A" alt="Works as a Claude custom connector">
   <img src="https://img.shields.io/badge/hosting-%240%20a%20month-F4A41C" alt="Hosting: $0 a month">
   <img src="https://img.shields.io/badge/license-MIT-0E5A57" alt="MIT license">
 </p>
 
 <p align="center">
-  <a href="https://anshmamgain.com/homapoker"><img src="docs/brand/hero.png" width="100%" alt="A HOMA Poker table at showdown: five board cards, the winner's seat lit up, chat and ledger on the side"></a>
+  <a href="https://anshmamgain.com/bluff"><img src="docs/brand/hero.png" width="100%" alt="A Bluff table on the flop. You ask Claude out loud for your odds; your Claude answers: about 15% against three players, calling 40 needs 25%, fold."></a>
 </p>
 
 ## Why this exists
 
-Diwali is card night for our group, HOMA. This year we were all in different cities, so there was no table to sit around.
+> i was bored and I love playing poker so I made it that you can voice chat with your claude while playing poker on your plan without the api key + my favourite variations - you can add your friends as well
+>
+> **Ansh**
 
-Poker apps don't know our games. None of them has Teen Patti Poker, where the turn card and its neighbours go wild. None of them keeps our ledger, so settling up becomes an argument in the group chat. And a video call in another tab is not the same as looking at each other across a table.
+Talking a hand through is half the fun of poker. Online, you sit alone with the buttons. AI poker coaches want their own app, their own subscription, or an API key billed by the token, and none of them know Teen Patti Poker.
 
-So I built our own table in the two days before Diwali:
+Bluff fixes that:
 
-- **Everyone on camera, in their seat.** Faces sit around the felt, not in a separate window.
-- **Your games, your rules.** Seven games, house games included. The host switches between hands.
-- **A fair deal.** The server shuffles with a cryptographic RNG and deals. Your browser only ever receives your own cards.
-- **Money stays sane.** The host approves buy-ins, chips land only between hands, and the ledger works out who pays whom.
+- **Your Claude, at your seat.** Ask "what are my odds?" out loud, in the Claude app you already use, and talk the hand through like a friend is sitting next to you.
+- **On your plan, no API key.** Bluff is a custom connector you add to your own Claude. It never sees your Claude login, and nothing is billed per token.
+- **Friends at the same table.** Start a table, send the link, everyone on camera. Every player can bring their own Claude.
+- **My favourite variations.** Seven games, including house games like Teen Patti Poker.
+- **Fair by design.** Your Claude only reads your own cards. Seats show a dot while someone's Claude is listening, and the host can switch Claude off for the whole table.
 
-Just a cool side project.
+## Add your Claude in 1 minute
 
-## Play now
+1. Open **[anshmamgain.com/bluff](https://anshmamgain.com/bluff)**, start or join a table, and press **Bring your Claude**. Copy your private link.
+2. In Claude on the web or the desktop app, open **Customize > Connectors**, press **Add**, then **Add custom connector**. Paste the link and press **Add**. Every Claude plan can do this; Free allows one custom connector.
+3. Open the Claude app on your phone, start **voice mode** and say *"Look at my poker table."* Set Bluff's tools to **Always allow** so voice never stops to ask.
 
-1. Open **[anshmamgain.com/homapoker](https://anshmamgain.com/homapoker)** and press **Start table**.
-2. Send the invite link to the group. Each friend allows camera and mic, picks a seat and buys in.
-3. Press **Start game**. Short of players? Add **Alfred**, the AI player, from Table settings.
+Then just talk:
 
-It works on phones. A table seats 8; video is smoothest with up to 6 people on camera.
+| Say to Claude | What Claude does |
+|---|---|
+| "Look at my table." | `look_at_table`: the game, pot, board, your cards, every stack, whose turn it is |
+| "What are my odds?" | `my_odds`: what you have, your chance against the players still in, the price to call |
+| "What would you do?" | `suggest_move`: a numbers-based suggestion with the reason |
+| "Call." / "Raise to 80." | `make_move`: plays it, only when you say so |
+| "Tell the table good luck." | `send_chat`: posts in the table chat, marked *via Claude* |
+| "How does Teen Patti Poker work?" | `game_rules` |
+
+Using Claude Code instead? Add the same link there:
+
+```bash
+claude mcp add --transport http bluff https://anshmamgain.com/bluff/mcp/<your-key>
+```
+
+Your link reads your seat, so keep it private. It follows you to every table you join from the same browser.
+
+## Play with friends
+
+1. Press **Start table** and send the invite link to the group.
+2. Each friend allows camera and mic, picks a seat and buys in. The host approves buy-ins.
+3. Press **Start game**. Short of players? Add **Alfred**, a bot, from Table settings.
+
+It works on phones. A table seats 8, and video is smoothest with up to 6 people on camera. The ledger works out who pays whom at the end.
 
 ## The games
 
@@ -61,64 +88,64 @@ It works on phones. A table seats 8; video is smoothest with up to 6 people on c
 | Teen Patti AK47 | Aces, kings, fours and sevens are wild. |
 | **Teen Patti Poker** (house game) | Five cards and a betting round, then the turn card opens as the joker: its rank and both neighbours go wild. The best Teen Patti hand (3 of your 5) and the best poker hand (all 5) each win half. Win both and take it all. |
 
-House rules built in: a turn clock, sit out and come back, a refresh keeps your seat, a link moves your seat to another device, and "rupees per chip" turns the ledger into real numbers.
+## How it works
+
+```mermaid
+flowchart LR
+  P["Your browser"] -- "moves, a check for changes about once a second" --> G["Vercel function<br/>api/game.js"]
+  F["Friends' browsers"] -- "moves" --> G
+  G <-- "load, play forward, save" --> R[("Upstash Redis<br/>one key per table")]
+  C["Your Claude app<br/>(your plan, voice or text)"] -- "MCP tool calls" --> M["Vercel function<br/>api/mcp.js"]
+  M <-- "your seat only" --> R
+  P <-. "WebRTC video, browser to browser" .-> F
+```
+
+- **Claude plugs in, not the other way round.** Bluff is a remote MCP server (Streamable HTTP). You add it to your own Claude as a custom connector; Claude calls Bluff's tools from your account. Bluff never asks for, stores or passes on your Claude login or tokens, and needs no API key.
+- **Your link is your seat.** The private link carries a random key. Bluff keeps only a hash of it, mapped to the seat you are sitting in, and every tool answers from that seat's view.
+- **No always-on server.** Each request loads the table, plays it forward to "now" (turn clocks, all-in run-outs, the next deal, bot turns), applies the move and saves it. Timers are stored as deadlines, so whichever request comes next fires them.
+- **Private hands.** The server builds a separate view for each player. The deck and everyone else's cards never leave it.
+- **Video is peer to peer** over WebRTC with free STUN servers. No video API, no video bill.
 
 ## Host your own in 3 steps
 
 1. **Fork this repo** and import it into [Vercel](https://vercel.com/new) on the free Hobby plan. The build settings live in `vercel.json`.
 2. **Add a free Redis.** In the Vercel project, open **Storage** and add **Upstash Redis** on the free plan. Vercel sets `KV_REST_API_URL` and `KV_REST_API_TOKEN` for you.
-3. **Deploy**, then open `https://<your-project>.vercel.app/homapoker/`.
+3. **Deploy**, then open `https://<your-project>.vercel.app/bluff/`. Your players' Claude links point at `/bluff/mcp/<key>` on your domain.
 
 Or run it on your own machine:
 
 ```bash
 npm install
-npm start        # http://localhost:7890/homapoker/
+npm start          # Socket.IO server: http://localhost:7890/bluff/
+npm run dev:vercel # the serverless build with an in-memory Redis: http://localhost:7891/bluff/
 ```
 
-`npm start` runs the long-running Socket.IO server: instant updates, and live voice chat with Alfred if you set `GEMINI_API_KEY` in a local `.env`. `npm run dev:vercel` runs the serverless build locally, with an in-memory Redis.
-
-## How it works
-
-```mermaid
-flowchart LR
-  P1["Player 1's browser"] -- "move / check for changes, about once a second" --> F["Vercel function<br/>api/homa.js"]
-  P2["Player 2's browser"] -- "move / check for changes" --> F
-  F -- "load table, play it forward, save" --> R[("Upstash Redis<br/>one key per table")]
-  P1 <-. "WebRTC video, browser to browser" .-> P2
-```
-
-- **No always-on server.** Each request loads the table, plays it forward to "now" (turn clocks, all-in run-outs, the next deal, AI turns), applies the move and saves it. Timers are stored as deadlines, so whichever request comes next fires them.
-- **Private hands.** The server builds a separate view for each player. The deck and everyone else's cards never leave it.
-- **Cheap updates.** A browser checking for changes costs one Redis read. The full table goes out only when something changed.
-- **Video is peer to peer** over WebRTC with free STUN servers. No video API and no video bill. A TURN relay is optional (`TURN_URLS`).
-- **One engine, two hosts.** The same game engine runs on Vercel and on a normal Node server with Socket.IO.
+Claude reaches connectors from Anthropic's cloud, so "Bring your Claude" needs a public URL, like your Vercel deploy.
 
 ## Proof it holds up
 
-`npm test` runs 30 tests in a few seconds:
+`npm test` runs 34 tests in a few seconds:
 
-- hand rankings for every game, Muflis reversed and AK47 jokers included;
 - **10,500 bot hands** across all seven games with every chip accounted for;
 - **2,100 more bot hands with the whole table saved and reloaded after every single move**, the way the serverless host runs it;
-- the HTTP API end to end: private views, a full hand, wrong tokens refused, AI turns;
-- the edge cases friends argue about: mid-hand top-ups wait, a restart refunds the live hand, side pots for all-in players.
+- **the Claude connector end to end:** MCP handshake, a player's Claude sees only their own cards, suggestions, moves, chat, the host's off switch, and one link following a player to a new table;
+- hand rankings for every game, and the edge cases friends argue about: mid-hand top-ups wait, a restart refunds the live hand, side pots for all-in players.
 
 ## Project layout
 
 | Path | What lives there |
 |---|---|
+| `server/claude.js` | The Claude connector: MCP over HTTP and the six tools |
 | `server/games/` | The game engine: Hold'em and Omaha family (`flop.js`), Teen Patti family (`teenpatti.js`) |
 | `server/room.js` | Seats, buy-ins, the ledger, settings, who sees what |
-| `server/serverless.js` | The Vercel API: load, play forward, act, save |
+| `server/serverless.js` | The game API on Vercel: load, play forward, act, save |
 | `server/index.js` | The Socket.IO server for local or VPS hosting |
-| `server/ai/` | Alfred, the AI player |
 | `public/` | The table in the browser: `app.js`, video in `rtc.js`, HTTP transport in `net.js` |
 
 <br>
 
 <p align="center">
   <img src="docs/brand/logo-128.png" width="40" alt=""><br>
-  <b>Built by <a href="https://anshmamgain.com">Ansh Mamgain</a></b> for the HOMA group, Diwali 2026.<br>
-  <sub>MIT license</sub>
+  <b>Built by <a href="https://anshmamgain.com">Ansh Mamgain</a></b>. It started as HOMA Poker, a Diwali table for friends in different cities.<br>
+  <sub>MIT license. Not affiliated with Anthropic; Claude is Anthropic's assistant, and you bring your own.</sub>
 </p>

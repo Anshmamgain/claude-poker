@@ -21,7 +21,7 @@
         return true;
       }
     }
-    registerProcessor('homa-cap', Cap);`;
+    registerProcessor('bluff-cap', Cap);`;
 
   const AIV = {
     on: false,
@@ -60,7 +60,7 @@
         const url = URL.createObjectURL(new Blob([CAPTURE], { type: 'application/javascript' }));
         await this.ctx.audioWorklet.addModule(url);
         const src = this.ctx.createMediaStreamSource(this.mic);
-        this.node = new AudioWorkletNode(this.ctx, 'homa-cap');
+        this.node = new AudioWorkletNode(this.ctx, 'bluff-cap');
         this.node.port.onmessage = (e) => { if (this.on && !this.connecting) this.socket.emit('ai-mic', e.data); };
         const mute = this.ctx.createGain(); mute.gain.value = 0;
         src.connect(this.node).connect(mute).connect(this.ctx.destination);

@@ -28,6 +28,7 @@ const DEFAULT_SETTINGS = {
   turnTime: 45,
   chipValue: 1, // rupees per chip, for settling up
   autoApprove: false,
+  allowClaude: true, // players may bring their own Claude (it only ever sees their own cards)
 };
 
 const id = (n = 8) => crypto.randomBytes(n).toString('base64url').slice(0, n);
@@ -36,7 +37,7 @@ const clampInt = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.floor(Number(v) |
 class Room {
   constructor({ code, name, timing, onChange }) {
     this.code = code;
-    this.name = name || 'HOMA Poker Night';
+    this.name = name || 'Poker Night';
     this.createdAt = Date.now();
     this.hostId = null;
     this.settings = { ...DEFAULT_SETTINGS };
@@ -77,11 +78,11 @@ class Room {
     if (this.logLines.length > 200) this.logLines.shift();
   }
 
-  addChat(pid, text) {
+  addChat(pid, text, opts = {}) {
     const p = this.get(pid);
     const t = String(text || '').trim().slice(0, 300);
     if (!p || !t) return 'Message is empty';
-    this.chat.push({ at: Date.now(), from: p.id, name: p.name, text: t });
+    this.chat.push({ at: Date.now(), from: p.id, name: p.name, text: t, ...(opts.claude ? { claude: true } : {}) });
     if (this.chat.length > 150) this.chat.shift();
     return null;
   }
@@ -282,6 +283,7 @@ class Room {
       s.chipValue = v;
     }
     if (patch.autoApprove !== undefined) s.autoApprove = !!patch.autoApprove;
+    if (patch.allowClaude !== undefined) s.allowClaude = !!patch.allowClaude;
     if (patch.name !== undefined) this.name = String(patch.name).trim().slice(0, 40) || this.name;
     if (s.bb < s.sb) return 'Big blind must be at least the small blind';
     if (s.minBuyIn > s.maxBuyIn) return 'Minimum buy-in is above the maximum';
@@ -401,6 +403,7 @@ class Room {
       stack: handStacks.has(p.id) ? handStacks.get(p.id) : p.stack,
       pendingChips: p.pendingChips, connected: p.connected, sitOut: p.sitOut, leaving: p.leaveAfterHand,
       isHost: p.id === this.hostId, media: p.media, ai: !!p.ai,
+      claude: !!p.claudeAt && Date.now() - p.claudeAt < 10 * 60 * 1000, // their Claude looked in the last 10 minutes
       requested: this.requests.some((r) => r.playerId === p.id),
     }));
     return {

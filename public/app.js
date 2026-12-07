@@ -1,4 +1,4 @@
-/* HOMA Poker client: lobby, table rendering, actions, ledger. */
+/* Bluff client: lobby, table rendering, actions, ledger, and bringing your own Claude. */
 (() => {
   'use strict';
 
@@ -98,13 +98,15 @@
 
   // ---------- identity (per table, per profile so you can test with ?profile=x) ----------
   const PROFILE = new URLSearchParams(location.search).get('profile') || 'main';
-  const K = (k) => `homa:${PROFILE}:${k}`;
+  // ?nomedia joins without camera or mic: watching from another device, or taking screenshots.
+  const NOMEDIA = new URLSearchParams(location.search).has('nomedia');
+  const K = (k) => `bluff:${PROFILE}:${k}`;
   const loadCreds = (c) => { try { return JSON.parse(localStorage.getItem(K(`t:${c}`))); } catch (e) { return null; } };
   const saveCreds = (c, r) => localStorage.setItem(K(`t:${c}`), JSON.stringify({ playerId: r.playerId, token: r.token }));
   const clearCreds = (c) => localStorage.removeItem(K(`t:${c}`));
 
   // ---------- state ----------
-  const CFG = window.HOMA_CONFIG || { base: '', socket: '' };
+  const CFG = window.BLUFF_CONFIG || { base: '', socket: '' };
   const BASE = CFG.base || '';
   // Serverless hosting (Vercel) talks plain HTTP through net.js; a long-running server uses Socket.IO.
   const HTTP = CFG.mode === 'http';
@@ -149,7 +151,7 @@
     if (!code) { showScreen('landing'); return; }
     // A "#me=<player>.<token>" link moves your seat to this browser.
     const moved = location.hash.match(/^#me=([\w-]+)\.([\w-]+)$/);
-    if (moved) { saveCreds(code, { playerId: moved[1], token: moved[2] }); history.replaceState(null, '', location.pathname); }
+    if (moved) { saveCreds(code, { playerId: moved[1], token: moved[2] }); history.replaceState(null, '', location.pathname + location.search); }
     const creds = loadCreds(code);
     if (creds) join({ playerId: creds.playerId, token: creds.token }, true);
     else showJoinScreen();
@@ -249,7 +251,8 @@
     showScreen('tableScreen');
     buildSeats();
     render();
-    if (!mediaStarted) {
+    if (HTTP && loadClaudeKey()) pointClaude();
+    if (!mediaStarted && !NOMEDIA) {
       mediaStarted = true;
       await RTC.init(socket);
       const r = await RTC.startMedia();
@@ -396,7 +399,7 @@
 
   function renderTop(v) {
     $('#tableName').textContent = v.name;
-    document.title = `${v.name} | HOMA Poker`;
+    document.title = `${v.name} | Bluff`;
     $('#gamePill').textContent = gameLabel(v);
     $('#gamePill').classList.add('clickable');
     $('#feltGame').textContent = gameLabel(v);
@@ -449,6 +452,8 @@
 
       setMedia(media, p, v);
       $('.nm', el).textContent = p.name;
+      el.classList.toggle('claude', !!p.claude);
+      $('.nameplate', el).title = p.claude ? `${p.name} is talking it through with their Claude` : '';
       $('.stk', el).textContent = fmt(p.stack);
 
       let st = ''; let cls = '';
@@ -766,7 +771,7 @@
     const list = $('#chatList');
     const atBottom = list.scrollHeight - list.scrollTop - list.clientHeight < 40;
     const chatHTML = v.chat.length
-      ? v.chat.map((c) => `<li><span class="who">${esc(c.name)}</span>${esc(c.text)}</li>`).join('')
+      ? v.chat.map((c) => `<li><span class="who">${esc(c.name)}</span>${c.claude ? '<span class="via">via Claude</span>' : ''}${esc(c.text)}</li>`).join('')
       : '<li class="empty">No messages yet. Everyone can hear you too, so this is for links and banter.</li>';
     if (list._html !== chatHTML) {
       setHTML(list, chatHTML);
@@ -944,19 +949,22 @@
         <label>Maximum<input name="maxBuyIn" type="number" min="1" value="${s.maxBuyIn}"></label>
       </div>
       <label class="check"><input type="checkbox" name="autoApprove" ${s.autoApprove ? 'checked' : ''}>Approve buy-ins without asking me</label></fieldset>
+      <fieldset><legend>Claude</legend>
+        <label class="check"><input type="checkbox" name="allowClaude" ${s.allowClaude !== false ? 'checked' : ''}>Players can bring their own Claude to talk through their hands</label>
+        <p>A player's Claude only ever sees that player's own cards. Seats with Claude show a dot by the name.</p></fieldset>
       <fieldset><legend>Table</legend>
         <label>Table name<input name="name" maxlength="40" value="${esc(v.name)}"></label>
         <label>Time per move<select name="turnTime">${TIMES.map(([t, n]) => `<option value="${t}" ${s.turnTime === t ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
       </fieldset>
       <fieldset><legend>AI player</legend>
-        <p>Alfred takes an empty seat with the usual buy-in and plays every game. Press "Talk to Alfred" at the bottom to voice chat with him while you play.</p>
+        <p>Alfred, a bot, takes an empty seat with the usual buy-in and plays every game.${HTTP ? '' : ' Press "Talk to Alfred" at the bottom to voice chat with him while you play.'}</p>
         <button class="btn small" type="button" data-add-ai>Add Alfred to the table</button>
       </fieldset>
       ${people.length ? `<fieldset><legend>Players</legend><ul class="people">${people.map((p) => `<li><span>${esc(p.name)}${p.connected ? '' : ' (away)'}</span><span><button class="btn small" type="button" data-host="${p.id}">Make host</button> <button class="btn small danger" type="button" data-kick="${p.id}">Remove</button></span></li>`).join('')}</ul></fieldset>` : ''}
       <div class="row"><button class="btn" type="button" data-close>Cancel</button><button class="btn primary" type="submit">Save settings</button></div>`,
     async (fd) => {
       const patch = {
-        variant: fd.get('variant'), name: fd.get('name'), autoApprove: fd.get('autoApprove') === 'on', turnTime: Number(fd.get('turnTime')),
+        variant: fd.get('variant'), name: fd.get('name'), autoApprove: fd.get('autoApprove') === 'on', allowClaude: fd.get('allowClaude') === 'on', turnTime: Number(fd.get('turnTime')),
       };
       for (const k of ['sb', 'bb', 'boot', 'chaalLimit', 'potLimit', 'buyIn', 'minBuyIn', 'maxBuyIn', 'chipValue']) patch[k] = Number(fd.get(k));
       const r = await send('settings', { patch });
@@ -985,6 +993,48 @@
     });
   }
 
+  // ---------- bring your own Claude ----------
+  // The player adds a private link to their own Claude (custom connector). Claude then reads this seat only,
+  // on the player's own Claude plan. Bluff never touches their Claude account.
+  const loadClaudeKey = () => { try { return localStorage.getItem(K('claude-key')) || ''; } catch (e) { return ''; } };
+  const saveClaudeKey = (k) => { try { localStorage.setItem(K('claude-key'), k); } catch (e) { /* private mode */ } };
+  function claudeLink(key) { return `${location.origin}${BASE}/mcp/${key}`; }
+  function pointClaude() {
+    return new Promise((res) => socket.emit('claude-key', { claudeKey: loadClaudeKey() }, (r) => {
+      if (r && r.key) saveClaudeKey(r.key);
+      res(r || { error: 'Could not reach the table' });
+    }));
+  }
+  async function openClaude() {
+    if (!HTTP) {
+      openModal(`<h2 id="modalTitle">Bring your Claude</h2>
+        <p>Claude connects from the internet, so it needs the hosted Bluff, not this local copy. Play at anshmamgain.com/bluff, or deploy your own copy to Vercel.</p>
+        <div class="row"><button class="btn primary" type="button" data-close>Got it</button></div>`);
+      return;
+    }
+    const r = await pointClaude();
+    if (!r.key) { toast(r.error || 'Could not make your Claude link', 'error'); return; }
+    const link = claudeLink(r.key);
+    openModal(`<h2 id="modalTitle">Bring your Claude</h2>
+      <p>Talk through every hand with your own Claude, by voice or text, on your Claude plan. No API key. It only ever sees your cards.</p>
+      <ol class="steps">
+        <li>Copy your private link.</li>
+        <li>In Claude (claude.ai or the desktop app), open <b>Customize &gt; Connectors</b>, press <b>Add</b>, then <b>Add custom connector</b>. Paste the link and press <b>Add</b>.</li>
+        <li>Open the Claude app, start voice mode and say <i>"Look at my poker table."</i> Set Bluff's tools to <b>Always allow</b> so voice never stops to ask.</li>
+      </ol>
+      <div class="linkbox"><input readonly value="${esc(link)}" aria-label="Your private Claude link"><button class="btn primary" type="button" data-copy>Copy</button></div>
+      <p class="hint">Keep it private: anyone with it can read your cards. It follows you to every table you join from this browser.</p>
+      <div class="row"><button class="btn" type="button" data-close>Done</button></div>`, null, {
+      onOpen: (form) => {
+        form.querySelector('[data-copy]').addEventListener('click', async () => {
+          const input = form.querySelector('.linkbox input');
+          try { await navigator.clipboard.writeText(input.value); toast('Link copied. Paste it into Claude.'); } catch (e) { input.select(); }
+        });
+      },
+    });
+  }
+  $('#claudeBtn').addEventListener('click', openClaude);
+
   $('#settingsBtn').addEventListener('click', openSettings);
   $('#gamePill').addEventListener('click', openSettings);
   $('#feltGame').addEventListener('click', openSettings);
@@ -992,7 +1042,7 @@
   $('#inviteBtn').addEventListener('click', async () => {
     const url = `${location.origin}${BASE}/t/${code}`;
     if (navigator.share && mq.matches) {
-      try { await navigator.share({ title: 'HOMA Poker', text: `Join ${V ? V.name : 'the table'} on HOMA Poker`, url }); return; } catch (e) { /* fall through to copy */ }
+      try { await navigator.share({ title: 'Bluff', text: `Join ${V ? V.name : 'the table'} on Bluff`, url }); return; } catch (e) { /* fall through to copy */ }
     }
     try { await navigator.clipboard.writeText(url); toast('Invite link copied. Paste it in the group.'); } catch (e) { window.prompt('Copy this invite link', url); }
   });

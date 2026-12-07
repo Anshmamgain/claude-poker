@@ -1,4 +1,4 @@
-/* HOMA Poker over plain HTTP, for serverless hosting (Vercel). It gives app.js and rtc.js the same
+/* Bluff over plain HTTP, for serverless hosting (Vercel). It gives app.js and rtc.js the same
    emit/on surface as a Socket.IO socket, and polls the server for changes about once a second. */
 (() => {
   'use strict';
@@ -130,8 +130,12 @@
             outbox.push({ to: data.to, data: data.data });
             if (!flushTimer) flushTimer = setTimeout(flush, 60);
             break;
+          case 'claude-key':
+            if (!me) { done({ error: 'Sit at a table first' }); break; }
+            post('claude-key', { ...auth(), claudeKey: data.claudeKey || '' }).then(done).catch(fail);
+            break;
           case 'ai-voice':
-            done({ error: 'Voice chat with an AI player needs HOMA on its own server. Here they play without voice.' });
+            done({ error: 'Voice chat with an AI player needs Bluff on its own server. Here they play without voice.' });
             break;
           default:
             break; // ai-mic and the rest need a long-running server

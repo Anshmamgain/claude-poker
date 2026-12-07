@@ -1,5 +1,5 @@
 'use strict';
-// HOMA Poker without a long-running server: every request loads the table from Redis, plays it
+// Bluff without a long-running server: every request loads the table from Redis, plays it
 // forward to "now" (timeouts, run-outs, the next deal, AI turns), applies the action and saves it.
 // Browsers poll for changes. Each player only ever receives their own view of the table.
 const crypto = require('crypto');
@@ -12,15 +12,18 @@ const store = require('./store');
 const TTL = 7 * 24 * 3600; // tables nobody touches for a week are dropped
 const PRESENT_MS = 30000; // a browser that has not checked in for 30 s shows as away
 const K = {
-  room: (c) => `homa:r:${c}`,
-  ver: (c) => `homa:v:${c}`,
-  due: (c) => `homa:d:${c}`,
-  tok: (c, p) => `homa:t:${c}:${p}`,
-  mail: (c, p) => `homa:m:${c}:${p}`,
-  seen: (c) => `homa:s:${c}`,
-  rtc: (c) => `homa:rtc:${c}`,
-  lock: (c) => `homa:l:${c}`,
+  room: (c) => `bluff:r:${c}`,
+  ver: (c) => `bluff:v:${c}`,
+  due: (c) => `bluff:d:${c}`,
+  tok: (c, p) => `bluff:t:${c}:${p}`,
+  mail: (c, p) => `bluff:m:${c}:${p}`,
+  seen: (c) => `bluff:s:${c}`,
+  rtc: (c) => `bluff:rtc:${c}`,
+  lock: (c) => `bluff:l:${c}`,
+  claude: (hash) => `bluff:ck:${hash}`, // a player's Claude link -> the seat it reads
 };
+const CLAUDE_TTL = 180 * 24 * 3600;
+const hashKey = (key) => crypto.createHash('sha256').update(String(key)).digest('hex');
 
 const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const rand = (n) => crypto.randomBytes(n).toString('base64url').slice(0, n);
@@ -105,7 +108,7 @@ function auth(room, pid, token) {
 // ---------------------------------------------------------------------------
 const ops = {
   async create(body, now) {
-    const name = String(body.table || '').trim().slice(0, 40) || 'HOMA Poker Night';
+    const name = String(body.table || '').trim().slice(0, 40) || 'Poker Night';
     for (let i = 0; i < 20; i++) {
       const code = newCode();
       const room = new Room({ code, name });
@@ -247,6 +250,22 @@ const ops = {
     return { ok: true };
   },
 
+  // A player's Claude link. The key lives in their browser and in their Claude connector settings;
+  // Redis keeps only its hash and the seat it points at. Joining another table re-points the same key.
+  async 'claude-key'(body) {
+    const code = cleanCode(body.code);
+    const pid = cleanId(body.playerId);
+    await checkToken(code, pid, body.token);
+    let key = typeof body.claudeKey === 'string' && /^[\w-]{24,64}$/.test(body.claudeKey) ? body.claudeKey : null;
+    if (key) {
+      const [known] = await store.pipeline([['GET', K.claude(hashKey(key))]]);
+      if (!known) key = null;
+    }
+    if (!key) key = rand(32);
+    await store.pipeline([['SET', K.claude(hashKey(key)), JSON.stringify({ code, playerId: pid }), 'EX', CLAUDE_TTL]]);
+    return { ok: true, key };
+  },
+
   async ice() {
     const list = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }];
     if (process.env.TURN_URLS) {
@@ -257,7 +276,7 @@ const ops = {
 
   // Daily cron: one write keeps a free Redis database from being archived for inactivity.
   async keepalive(body, now) {
-    await store.pipeline([['SET', 'homa:alive', now]]);
+    await store.pipeline([['SET', 'bluff:alive', now]]);
     return { ok: true };
   },
 };
@@ -272,15 +291,15 @@ async function handle(op, body) {
   if (!fn) return { status: 404, json: { error: 'Unknown request' } };
   // On Vercel the in-memory fallback would split tables across instances, so refuse instead.
   if (store.usingMemory && process.env.VERCEL && op !== 'ice') {
-    return { status: 503, json: { error: 'HOMA is not connected to its database yet. Try again soon.' } };
+    return { status: 503, json: { error: 'Bluff is not connected to its database yet. Try again soon.' } };
   }
   try {
     return { status: 200, json: await fn(body || {}, Date.now()) };
   } catch (e) {
     if (e instanceof HttpError) return { status: e.status, json: { error: e.message, ...(e.extra || {}) } };
-    console.error('homa api error', op, e);
+    console.error('bluff api error', op, e);
     return { status: 500, json: { error: 'Something went wrong on the server' } };
   }
 }
 
-module.exports = { handle };
+module.exports = { handle, K, CLAUDE_TTL, hashKey, withLock, loadRoom, saveRoom, catchUp, HttpError };

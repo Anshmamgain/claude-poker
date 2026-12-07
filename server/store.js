@@ -16,7 +16,7 @@ async function pipeline(cmds) {
   return out.map((x) => { if (x.error) throw new Error(`redis: ${x.error}`); return x.result; });
 }
 
-// ---- in-memory stand-in: just the commands HOMA uses ----
+// ---- in-memory stand-in: just the commands Bluff uses ----
 const memory = {
   kv: new Map(),
   exp: new Map(),
