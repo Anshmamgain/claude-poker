@@ -1,5 +1,5 @@
 'use strict';
-// Vercel entry for the game. vercel.json rewrites /bluff/api/:op (and the old /homapoker path) here as ?op=:op.
+// Vercel entry for the game. vercel.json rewrites /claudepoker/api/:op (and the old /homapoker path) here as ?op=:op.
 const { handle } = require('../server/serverless');
 
 module.exports = async (req, res) => {

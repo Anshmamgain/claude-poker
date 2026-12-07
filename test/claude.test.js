@@ -40,7 +40,7 @@ test('speaks MCP: initialize, tools, notifications, unknown methods', async () =
   const init = await mcp('', 'initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 't', version: '1' } });
   assert.strictEqual(init.result.protocolVersion, '2025-06-18');
   assert.ok(init.result.capabilities.tools);
-  assert.strictEqual(init.result.serverInfo.name, 'bluff');
+  assert.strictEqual(init.result.serverInfo.name, 'claude-poker');
   const list = await mcp('', 'tools/list', {});
   assert.deepStrictEqual(list.result.tools.map((t) => t.name), TOOLS.map((t) => t.name));
   const note = await handleMcp({ method: 'POST', body: { jsonrpc: '2.0', method: 'notifications/initialized' } });

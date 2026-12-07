@@ -1,5 +1,5 @@
 'use strict';
-// Vercel entry for the Claude connector. vercel.json rewrites /bluff/mcp and /bluff/mcp/:key here.
+// Vercel entry for the Claude connector. vercel.json rewrites /claudepoker/mcp and /claudepoker/mcp/:key here.
 const { handleMcp } = require('../server/claude');
 
 module.exports = async (req, res) => {

@@ -1,4 +1,4 @@
-/* Bluff client: lobby, table rendering, actions, ledger, and bringing your own Claude. */
+/* Claude Poker client: lobby, table rendering, actions, ledger, and bringing your own Claude. */
 (() => {
   'use strict';
 
@@ -100,13 +100,13 @@
   const PROFILE = new URLSearchParams(location.search).get('profile') || 'main';
   // ?nomedia joins without camera or mic: watching from another device, or taking screenshots.
   const NOMEDIA = new URLSearchParams(location.search).has('nomedia');
-  const K = (k) => `bluff:${PROFILE}:${k}`;
+  const K = (k) => `cpoker:${PROFILE}:${k}`;
   const loadCreds = (c) => { try { return JSON.parse(localStorage.getItem(K(`t:${c}`))); } catch (e) { return null; } };
   const saveCreds = (c, r) => localStorage.setItem(K(`t:${c}`), JSON.stringify({ playerId: r.playerId, token: r.token }));
   const clearCreds = (c) => localStorage.removeItem(K(`t:${c}`));
 
   // ---------- state ----------
-  const CFG = window.BLUFF_CONFIG || { base: '', socket: '' };
+  const CFG = window.POKER_CONFIG || { base: '', socket: '' };
   const BASE = CFG.base || '';
   // Serverless hosting (Vercel) talks plain HTTP through net.js; a long-running server uses Socket.IO.
   const HTTP = CFG.mode === 'http';
@@ -399,7 +399,7 @@
 
   function renderTop(v) {
     $('#tableName').textContent = v.name;
-    document.title = `${v.name} | Bluff`;
+    document.title = `${v.name} | Claude Poker`;
     $('#gamePill').textContent = gameLabel(v);
     $('#gamePill').classList.add('clickable');
     $('#feltGame').textContent = gameLabel(v);
@@ -995,7 +995,7 @@
 
   // ---------- bring your own Claude ----------
   // The player adds a private link to their own Claude (custom connector). Claude then reads this seat only,
-  // on the player's own Claude plan. Bluff never touches their Claude account.
+  // on the player's own Claude plan. Claude Poker never touches their Claude account.
   const loadClaudeKey = () => { try { return localStorage.getItem(K('claude-key')) || ''; } catch (e) { return ''; } };
   const saveClaudeKey = (k) => { try { localStorage.setItem(K('claude-key'), k); } catch (e) { /* private mode */ } };
   function claudeLink(key) { return `${location.origin}${BASE}/mcp/${key}`; }
@@ -1008,7 +1008,7 @@
   async function openClaude() {
     if (!HTTP) {
       openModal(`<h2 id="modalTitle">Bring your Claude</h2>
-        <p>Claude connects from the internet, so it needs the hosted Bluff, not this local copy. Play at anshmamgain.com/bluff, or deploy your own copy to Vercel.</p>
+        <p>Claude connects from the internet, so it needs the hosted Claude Poker, not this local copy. Play at anshmamgain.com/claudepoker, or deploy your own copy to Vercel.</p>
         <div class="row"><button class="btn primary" type="button" data-close>Got it</button></div>`);
       return;
     }
@@ -1020,7 +1020,7 @@
       <ol class="steps">
         <li>Copy your private link.</li>
         <li>In Claude (claude.ai or the desktop app), open <b>Customize &gt; Connectors</b>, press <b>Add</b>, then <b>Add custom connector</b>. Paste the link and press <b>Add</b>.</li>
-        <li>Open the Claude app, start voice mode and say <i>"Look at my poker table."</i> Set Bluff's tools to <b>Always allow</b> so voice never stops to ask.</li>
+        <li>Open the Claude app, start voice mode and say <i>"Look at my poker table."</i> Set Claude Poker's tools to <b>Always allow</b> so voice never stops to ask.</li>
       </ol>
       <div class="linkbox"><input readonly value="${esc(link)}" aria-label="Your private Claude link"><button class="btn primary" type="button" data-copy>Copy</button></div>
       <p class="hint">Keep it private: anyone with it can read your cards. It follows you to every table you join from this browser.</p>
@@ -1042,7 +1042,7 @@
   $('#inviteBtn').addEventListener('click', async () => {
     const url = `${location.origin}${BASE}/t/${code}`;
     if (navigator.share && mq.matches) {
-      try { await navigator.share({ title: 'Bluff', text: `Join ${V ? V.name : 'the table'} on Bluff`, url }); return; } catch (e) { /* fall through to copy */ }
+      try { await navigator.share({ title: 'Claude Poker', text: `Join ${V ? V.name : 'the table'} on Claude Poker`, url }); return; } catch (e) { /* fall through to copy */ }
     }
     try { await navigator.clipboard.writeText(url); toast('Invite link copied. Paste it in the group.'); } catch (e) { window.prompt('Copy this invite link', url); }
   });

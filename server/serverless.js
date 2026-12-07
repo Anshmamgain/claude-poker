@@ -1,5 +1,5 @@
 'use strict';
-// Bluff without a long-running server: every request loads the table from Redis, plays it
+// Claude Poker without a long-running server: every request loads the table from Redis, plays it
 // forward to "now" (timeouts, run-outs, the next deal, AI turns), applies the action and saves it.
 // Browsers poll for changes. Each player only ever receives their own view of the table.
 const crypto = require('crypto');
@@ -12,15 +12,15 @@ const store = require('./store');
 const TTL = 7 * 24 * 3600; // tables nobody touches for a week are dropped
 const PRESENT_MS = 30000; // a browser that has not checked in for 30 s shows as away
 const K = {
-  room: (c) => `bluff:r:${c}`,
-  ver: (c) => `bluff:v:${c}`,
-  due: (c) => `bluff:d:${c}`,
-  tok: (c, p) => `bluff:t:${c}:${p}`,
-  mail: (c, p) => `bluff:m:${c}:${p}`,
-  seen: (c) => `bluff:s:${c}`,
-  rtc: (c) => `bluff:rtc:${c}`,
-  lock: (c) => `bluff:l:${c}`,
-  claude: (hash) => `bluff:ck:${hash}`, // a player's Claude link -> the seat it reads
+  room: (c) => `cpoker:r:${c}`,
+  ver: (c) => `cpoker:v:${c}`,
+  due: (c) => `cpoker:d:${c}`,
+  tok: (c, p) => `cpoker:t:${c}:${p}`,
+  mail: (c, p) => `cpoker:m:${c}:${p}`,
+  seen: (c) => `cpoker:s:${c}`,
+  rtc: (c) => `cpoker:rtc:${c}`,
+  lock: (c) => `cpoker:l:${c}`,
+  claude: (hash) => `cpoker:ck:${hash}`, // a player's Claude link -> the seat it reads
 };
 const CLAUDE_TTL = 180 * 24 * 3600;
 const hashKey = (key) => crypto.createHash('sha256').update(String(key)).digest('hex');
@@ -276,7 +276,7 @@ const ops = {
 
   // Daily cron: one write keeps a free Redis database from being archived for inactivity.
   async keepalive(body, now) {
-    await store.pipeline([['SET', 'bluff:alive', now]]);
+    await store.pipeline([['SET', 'cpoker:alive', now]]);
     return { ok: true };
   },
 };
@@ -291,13 +291,13 @@ async function handle(op, body) {
   if (!fn) return { status: 404, json: { error: 'Unknown request' } };
   // On Vercel the in-memory fallback would split tables across instances, so refuse instead.
   if (store.usingMemory && process.env.VERCEL && op !== 'ice') {
-    return { status: 503, json: { error: 'Bluff is not connected to its database yet. Try again soon.' } };
+    return { status: 503, json: { error: 'Claude Poker is not connected to its database yet. Try again soon.' } };
   }
   try {
     return { status: 200, json: await fn(body || {}, Date.now()) };
   } catch (e) {
     if (e instanceof HttpError) return { status: e.status, json: { error: e.message, ...(e.extra || {}) } };
-    console.error('bluff api error', op, e);
+    console.error('claude-poker api error', op, e);
     return { status: 500, json: { error: 'Something went wrong on the server' } };
   }
 }

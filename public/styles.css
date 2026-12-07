@@ -1,4 +1,4 @@
-/* Bluff: a late-night home game with your Claude in your ear. Peacock felt, teak rail, ivory cards, marigold for "your move". */
+/* Claude Poker: a late-night home game with your Claude in your ear. Peacock felt, teak rail, ivory cards, marigold for "your move". */
 :root {
   --night: #1a1320;
   --night-2: #241a2b;
@@ -82,7 +82,7 @@ button, input, select { font: inherit; color: inherit; }
 .landing-inner.narrow { width: min(440px, 100%); gap: 22px; justify-items: center; }
 .hero { display: grid; justify-items: center; text-align: center; gap: 10px; }
 .wordmark { font-family: var(--display); font-weight: 400; margin: 0; letter-spacing: .5px; line-height: .95; white-space: nowrap; }
-.hero .wordmark { font-size: clamp(44px, 13.5vw, 132px); }
+.hero .wordmark { font-size: clamp(40px, 11.5vw, 124px); }
 .wordmark.small { font-size: 54px; }
 .wordmark.tiny { font-size: 26px; }
 .lede { color: var(--muted); font-size: 20px; max-width: 42ch; margin: 6px 0 0; }
@@ -245,8 +245,8 @@ input[name="code"] { text-transform: uppercase; letter-spacing: 4px; font-weight
   border: 1.5px dashed rgba(250,245,232,.13);
 }
 .felt-mark {
-  position: absolute; left: 50%; top: 82%; transform: translate(-50%, -50%);
-  font-family: var(--display); font-size: clamp(26px, 3.2vw, 44px); color: rgba(248,199,102,.13);
+  position: absolute; left: 50%; top: 82%; transform: translate(-50%, -50%); white-space: nowrap;
+  font-family: var(--display); font-size: clamp(20px, 2.4vw, 34px); color: rgba(248,199,102,.13);
   pointer-events: none; user-select: none; letter-spacing: 12px;
 }
 .felt-game { display: none; }
@@ -599,9 +599,9 @@ input[name="code"] { text-transform: uppercase; letter-spacing: 4px; font-weight
 .watcher.speaking .tile { box-shadow: 0 0 0 3px var(--good); }
 
 /* ---------- bring your Claude ---------- */
-:root { --claude: #ff9e7a; }
-.claude-btn { border-color: rgba(255,158,122,.55); }
-.claude-btn:hover { border-color: var(--claude); color: #ffd2c2; }
+:root { --claude: #7dd3c0; } /* sea glass: our own accent for anything Claude, not Anthropic's colours */
+.claude-btn { border-color: rgba(125,211,192,.55); }
+.claude-btn:hover { border-color: var(--claude); color: #c9f1e7; }
 .seat.claude .nm::before {
   content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%;
   background: var(--claude); box-shadow: 0 0 8px var(--claude); margin-right: 6px; vertical-align: 1px;

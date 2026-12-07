@@ -1,18 +1,18 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Bluff logo: a spade inside a speech bubble">
-  <title>Bluff</title>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Claude Poker logo: a spade inside a speech bubble">
+  <title>Claude Poker</title>
   <defs>
     <linearGradient id="bubble" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#ffc35a"/>
-      <stop offset="1" stop-color="#ff7a59"/>
+      <stop offset="0" stop-color="#ffd36b"/>
+      <stop offset="1" stop-color="#f4a41c"/>
     </linearGradient>
     <radialGradient id="glow" cx="50%" cy="44%" r="60%">
-      <stop offset="0" stop-color="#ff9e7a" stop-opacity=".28"/>
-      <stop offset="1" stop-color="#ff9e7a" stop-opacity="0"/>
+      <stop offset="0" stop-color="#7dd3c0" stop-opacity=".22"/>
+      <stop offset="1" stop-color="#7dd3c0" stop-opacity="0"/>
     </radialGradient>
   </defs>
   <rect width="512" height="512" rx="112" fill="#1a1320"/>
   <rect width="512" height="512" rx="112" fill="url(#glow)"/>
   <rect x="92" y="100" width="328" height="256" rx="80" fill="url(#bubble)"/>
-  <path d="M150 330L128 430L236 352Z" fill="#ff7a59"/>
+  <path d="M150 330L128 430L236 352Z" fill="#f4a41c"/>
   <path transform="translate(256 228) scale(.5) translate(-256 -234)" d="M256 66C256 66 116 186 116 274c0 58 54 88 104 64c-8 30-22 52-40 64h152c-18-12-32-34-40-64c50 24 104-6 104-64C396 186 256 66 256 66Z" fill="#1a1320"/>
 </svg>

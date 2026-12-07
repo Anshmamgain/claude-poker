@@ -1,8 +1,8 @@
 {
-  "name": "bluff",
+  "name": "claude-poker",
   "version": "1.0.0",
   "private": true,
-  "description": "Bluff: play poker with friends and talk every hand through with your own Claude, by voice, on your Claude plan. No API key.",
+  "description": "Claude Poker: poker with your friends and your own Claude, by voice, on your Claude plan. No API key. Not affiliated with Anthropic.",
   "main": "server/index.js",
   "scripts": {
     "start": "node server/index.js",

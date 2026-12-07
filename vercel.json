@@ -6,18 +6,20 @@
   "outputDirectory": "dist",
   "regions": ["bom1"],
   "redirects": [
-    { "source": "/", "destination": "/bluff/", "permanent": false },
-    { "source": "/bluff", "destination": "/bluff/", "permanent": false },
-    { "source": "/homapoker", "destination": "/homapoker/", "permanent": false }
+    { "source": "/", "destination": "/claudepoker/", "permanent": false },
+    { "source": "/claudepoker", "destination": "/claudepoker/", "permanent": false },
+    { "source": "/homapoker", "destination": "/homapoker/", "permanent": false },
+    { "source": "/bluff", "destination": "/claudepoker/", "permanent": false },
+    { "source": "/bluff/:path*", "destination": "/claudepoker/:path*", "permanent": false }
   ],
   "rewrites": [
-    { "source": "/:base(bluff|homapoker)/api/:op", "destination": "/api/game?op=:op" },
-    { "source": "/:base(bluff|homapoker)/mcp/:key", "destination": "/api/mcp?key=:key" },
-    { "source": "/:base(bluff|homapoker)/mcp", "destination": "/api/mcp" },
-    { "source": "/:base(bluff|homapoker)/t/:code", "destination": "/:base/index.html" }
+    { "source": "/:base(claudepoker|homapoker)/api/:op", "destination": "/api/game?op=:op" },
+    { "source": "/:base(claudepoker|homapoker)/mcp/:key", "destination": "/api/mcp?key=:key" },
+    { "source": "/:base(claudepoker|homapoker)/mcp", "destination": "/api/mcp" },
+    { "source": "/:base(claudepoker|homapoker)/t/:code", "destination": "/:base/index.html" }
   ],
   "headers": [
-    { "source": "/:base(bluff|homapoker)/(.*)", "headers": [{ "key": "Permissions-Policy", "value": "camera=(self), microphone=(self)" }] }
+    { "source": "/:base(claudepoker|homapoker)/(.*)", "headers": [{ "key": "Permissions-Policy", "value": "camera=(self), microphone=(self)" }] }
   ],
   "functions": {
     "api/game.js": { "maxDuration": 15 },

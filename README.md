@@ -1,30 +1,30 @@
 <p align="center">
-  <a href="https://anshmamgain.com/bluff"><img src="docs/brand/logo-128.png" width="96" alt="Bluff logo: a spade inside a speech bubble"></a>
+  <a href="https://anshmamgain.com/claudepoker"><img src="docs/brand/logo-128.png" width="96" alt="Claude Poker logo: a spade inside a speech bubble"></a>
 </p>
 
-<h1 align="center">Bluff</h1>
+<h1 align="center">Claude Poker</h1>
 
 <p align="center">
-  <b>Poker with your friends. Your Claude in your ear.</b><br>
-  Talk every hand through with your own Claude, by voice, on your Claude plan. No API key. Seven games, house variations included.
+  <b>Poker with your Claude, on your plan.</b><br>
+  Play with your friends and talk every hand through with your own Claude, by voice. No API key. Seven games, house variations included.
 </p>
 
 <p align="center">
-  <a href="https://anshmamgain.com/bluff"><b>Play now</b></a> ·
+  <a href="https://anshmamgain.com/claudepoker"><b>Play now</b></a> ·
   <a href="#add-your-claude-in-1-minute">Add your Claude</a> ·
   <a href="#the-games">The games</a> ·
   <a href="#how-it-works">How it works</a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/Anshmamgain/bluff/actions/workflows/test.yml"><img src="https://github.com/Anshmamgain/bluff/actions/workflows/test.yml/badge.svg" alt="Tests"></a>
+  <a href="https://github.com/Anshmamgain/claude-poker/actions/workflows/test.yml"><img src="https://github.com/Anshmamgain/claude-poker/actions/workflows/test.yml/badge.svg" alt="Tests"></a>
   <img src="https://img.shields.io/badge/Claude-custom%20connector-FF9E7A" alt="Works as a Claude custom connector">
   <img src="https://img.shields.io/badge/hosting-%240%20a%20month-F4A41C" alt="Hosting: $0 a month">
   <img src="https://img.shields.io/badge/license-MIT-0E5A57" alt="MIT license">
 </p>
 
 <p align="center">
-  <a href="https://anshmamgain.com/bluff"><img src="docs/brand/hero.png" width="100%" alt="A Bluff table on the flop. You ask Claude out loud for your odds; your Claude answers: about 15% against three players, calling 40 needs 25%, fold."></a>
+  <a href="https://anshmamgain.com/claudepoker"><img src="docs/brand/hero.png" width="100%" alt="A Claude Poker table on the flop. You ask Claude out loud for your odds; your Claude answers: about 13% against three players, calling 40 needs 25%, fold."></a>
 </p>
 
 ## Why this exists
@@ -35,19 +35,19 @@
 
 Talking a hand through is half the fun of poker. Online, you sit alone with the buttons. AI poker coaches want their own app, their own subscription, or an API key billed by the token, and none of them know Teen Patti Poker.
 
-Bluff fixes that:
+Claude Poker fixes that:
 
 - **Your Claude, at your seat.** Ask "what are my odds?" out loud, in the Claude app you already use, and talk the hand through like a friend is sitting next to you.
-- **On your plan, no API key.** Bluff is a custom connector you add to your own Claude. It never sees your Claude login, and nothing is billed per token.
+- **On your plan, no API key.** Claude Poker is a custom connector you add to your own Claude. It never sees your Claude login, and nothing is billed per token.
 - **Friends at the same table.** Start a table, send the link, everyone on camera. Every player can bring their own Claude.
 - **My favourite variations.** Seven games, including house games like Teen Patti Poker.
 - **Fair by design.** Your Claude only reads your own cards. Seats show a dot while someone's Claude is listening, and the host can switch Claude off for the whole table.
 
 ## Add your Claude in 1 minute
 
-1. Open **[anshmamgain.com/bluff](https://anshmamgain.com/bluff)**, start or join a table, and press **Bring your Claude**. Copy your private link.
+1. Open **[anshmamgain.com/claudepoker](https://anshmamgain.com/claudepoker)**, start or join a table, and press **Bring your Claude**. Copy your private link.
 2. In Claude on the web or the desktop app, open **Customize > Connectors**, press **Add**, then **Add custom connector**. Paste the link and press **Add**. Every Claude plan can do this; Free allows one custom connector.
-3. Open the Claude app on your phone, start **voice mode** and say *"Look at my poker table."* Set Bluff's tools to **Always allow** so voice never stops to ask.
+3. Open the Claude app on your phone, start **voice mode** and say *"Look at my poker table."* Set Claude Poker's tools to **Always allow** so voice never stops to ask.
 
 Then just talk:
 
@@ -63,7 +63,7 @@ Then just talk:
 Using Claude Code instead? Add the same link there:
 
 ```bash
-claude mcp add --transport http bluff https://anshmamgain.com/bluff/mcp/<your-key>
+claude mcp add --transport http claude-poker https://anshmamgain.com/claudepoker/mcp/<your-key>
 ```
 
 Your link reads your seat, so keep it private. It follows you to every table you join from the same browser.
@@ -100,8 +100,8 @@ flowchart LR
   P <-. "WebRTC video, browser to browser" .-> F
 ```
 
-- **Claude plugs in, not the other way round.** Bluff is a remote MCP server (Streamable HTTP). You add it to your own Claude as a custom connector; Claude calls Bluff's tools from your account. Bluff never asks for, stores or passes on your Claude login or tokens, and needs no API key.
-- **Your link is your seat.** The private link carries a random key. Bluff keeps only a hash of it, mapped to the seat you are sitting in, and every tool answers from that seat's view.
+- **Claude plugs in, not the other way round.** Claude Poker is a remote MCP server (Streamable HTTP). You add it to your own Claude as a custom connector; Claude calls its tools from your account. Claude Poker never asks for, stores or passes on your Claude login or tokens, and needs no API key.
+- **Your link is your seat.** The private link carries a random key. Claude Poker keeps only a hash of it, mapped to the seat you are sitting in, and every tool answers from that seat's view.
 - **No always-on server.** Each request loads the table, plays it forward to "now" (turn clocks, all-in run-outs, the next deal, bot turns), applies the move and saves it. Timers are stored as deadlines, so whichever request comes next fires them.
 - **Private hands.** The server builds a separate view for each player. The deck and everyone else's cards never leave it.
 - **Video is peer to peer** over WebRTC with free STUN servers. No video API, no video bill.
@@ -110,14 +110,14 @@ flowchart LR
 
 1. **Fork this repo** and import it into [Vercel](https://vercel.com/new) on the free Hobby plan. The build settings live in `vercel.json`.
 2. **Add a free Redis.** In the Vercel project, open **Storage** and add **Upstash Redis** on the free plan. Vercel sets `KV_REST_API_URL` and `KV_REST_API_TOKEN` for you.
-3. **Deploy**, then open `https://<your-project>.vercel.app/bluff/`. Your players' Claude links point at `/bluff/mcp/<key>` on your domain.
+3. **Deploy**, then open `https://<your-project>.vercel.app/claudepoker/`. Your players' Claude links point at `/claudepoker/mcp/<key>` on your domain.
 
 Or run it on your own machine:
 
 ```bash
 npm install
-npm start          # Socket.IO server: http://localhost:7890/bluff/
-npm run dev:vercel # the serverless build with an in-memory Redis: http://localhost:7891/bluff/
+npm start          # Socket.IO server: http://localhost:7890/claudepoker/
+npm run dev:vercel # the serverless build with an in-memory Redis: http://localhost:7891/claudepoker/
 ```
 
 Claude reaches connectors from Anthropic's cloud, so "Bring your Claude" needs a public URL, like your Vercel deploy.
@@ -147,5 +147,6 @@ Claude reaches connectors from Anthropic's cloud, so "Bring your Claude" needs a
 <p align="center">
   <img src="docs/brand/logo-128.png" width="40" alt=""><br>
   <b>Built by <a href="https://anshmamgain.com">Ansh Mamgain</a></b>. It started as HOMA Poker, a Diwali table for friends in different cities.<br>
-  <sub>MIT license. Not affiliated with Anthropic; Claude is Anthropic's assistant, and you bring your own.</sub>
+  Not affiliated with Anthropic.<br>
+  <sub>MIT license. Claude is Anthropic's assistant; you bring your own.</sub>
 </p>

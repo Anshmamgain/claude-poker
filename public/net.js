@@ -1,4 +1,4 @@
-/* Bluff over plain HTTP, for serverless hosting (Vercel). It gives app.js and rtc.js the same
+/* Claude Poker over plain HTTP, for serverless hosting (Vercel). It gives app.js and rtc.js the same
    emit/on surface as a Socket.IO socket, and polls the server for changes about once a second. */
 (() => {
   'use strict';
@@ -135,7 +135,7 @@
             post('claude-key', { ...auth(), claudeKey: data.claudeKey || '' }).then(done).catch(fail);
             break;
           case 'ai-voice':
-            done({ error: 'Voice chat with an AI player needs Bluff on its own server. Here they play without voice.' });
+            done({ error: 'Voice chat with an AI player needs Claude Poker on its own server. Here they play without voice.' });
             break;
           default:
             break; // ai-mic and the rest need a long-running server

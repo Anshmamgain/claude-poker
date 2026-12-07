@@ -1,10 +1,10 @@
 'use strict';
-// Bluff for Claude: a remote MCP server that each player adds to their OWN Claude as a custom connector.
-// Claude then talks poker with them, in voice mode too, on their own Claude plan. Bluff never sees or
+// Claude Poker for Claude: a remote MCP server that each player adds to their OWN Claude as a custom connector.
+// Claude then talks poker with them, in voice mode too, on their own Claude plan. Claude Poker never sees or
 // needs anyone's Claude login or an API key: Claude calls these tools, and the tools answer for one seat.
 //
 // Transport: MCP Streamable HTTP, stateless. Every POST carries a JSON-RPC message; we answer with JSON.
-// Auth: the player's Bluff key, in the URL (/mcp/<key>) or as "Authorization: Bearer <key>".
+// Auth: the player's Claude Poker key, in the URL (/mcp/<key>) or as "Authorization: Bearer <key>".
 const { Narrator } = require('./ai/narrator');
 const { equity, hint, decide } = require('./ai/brain');
 const { act } = require('./actions');
@@ -12,9 +12,9 @@ const store = require('./store');
 const S = require('./serverless');
 
 const PROTOCOLS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
-const SERVER = { name: 'bluff', title: 'Bluff', version: '1.1.0' };
+const SERVER = { name: 'claude-poker', title: 'Claude Poker', version: '1.1.0' };
 const INSTRUCTIONS = [
-  'You are sitting beside the user at their Bluff poker table, talking it through with them, often by voice.',
+  'You are sitting beside the user at their Claude Poker poker table, talking it through with them, often by voice.',
   'Call look_at_table first and again whenever the hand may have moved on. You only ever see the user\'s own cards; never claim to know anyone else\'s.',
   'Keep spoken replies short and natural, like a friend at the table. Give odds in plain words.',
   'Only call make_move when the user clearly tells you which move to make. Never play on your own.',
@@ -25,7 +25,7 @@ const TOOLS = [
   {
     name: 'look_at_table',
     title: 'Look at my poker table',
-    description: 'See the Bluff table from my seat: the game and stakes, the pot, the board, my cards and what I have, every player\'s stack and last action, whose turn it is, my options, and the recent table log.',
+    description: 'See the Claude Poker table from my seat: the game and stakes, the pot, the board, my cards and what I have, every player\'s stack and last action, whose turn it is, my options, and the recent table log.',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
     annotations: READ,
   },
@@ -68,7 +68,7 @@ const TOOLS = [
   {
     name: 'game_rules',
     title: 'Rules of a game',
-    description: 'How a Bluff game works: Hold\'em, Omaha, 3 River Omaha, Teen Patti, Muflis, AK47 or Teen Patti Poker. Leave the game out for the one being played now.',
+    description: 'How a Claude Poker game works: Hold\'em, Omaha, 3 River Omaha, Teen Patti, Muflis, AK47 or Teen Patti Poker. Leave the game out for the one being played now.',
     inputSchema: {
       type: 'object',
       properties: { game: { type: 'string', enum: ['holdem', 'omaha', 'omaha3', 'teenpatti', 'muflis', 'ak47', 'tppoker'] } },
@@ -90,7 +90,7 @@ const RULES = {
 
 const text = (t) => ({ content: [{ type: 'text', text: t }] });
 const fail = (t) => ({ content: [{ type: 'text', text: t }], isError: true });
-const NOT_LINKED = 'This Bluff link is not connected to a seat. Open your Bluff table, press "Bring your Claude", and add the link it shows as a custom connector in Claude.';
+const NOT_LINKED = 'This Claude Poker link is not connected to a seat. Open your Claude Poker table, press "Bring your Claude", and add the link it shows as a custom connector in Claude.';
 
 // ---------------------------------------------------------------------------
 async function seatFor(key) {
@@ -211,7 +211,7 @@ async function rpc(key, msg) {
         return reply(await callTool(key, name, args));
       } catch (e) {
         if (e instanceof S.HttpError) return reply(fail(e.message));
-        console.error('bluff mcp tool error', name, e);
+        console.error('claude-poker mcp tool error', name, e);
         return reply(fail('Something went wrong at the table. Try again.'));
       }
     }
@@ -226,7 +226,7 @@ async function handleMcp({ method, key, auth, body }) {
   if (method !== 'POST') return { status: 405, headers: { Allow: 'POST' }, json: { error: 'Use POST' } };
   const bearer = /^Bearer\s+(\S+)$/i.exec(auth || '');
   const k = String(key || (bearer && bearer[1]) || '').replace(/[^\w-]/g, '').slice(0, 64);
-  if (store.usingMemory && process.env.VERCEL) return { status: 503, json: { error: 'Bluff is not connected to its database yet.' } };
+  if (store.usingMemory && process.env.VERCEL) return { status: 503, json: { error: 'Claude Poker is not connected to its database yet.' } };
   if (Array.isArray(body)) {
     const out = (await Promise.all(body.map((m) => rpc(k, m)))).filter(Boolean);
     return out.length ? { status: 200, json: out } : { status: 202 };
