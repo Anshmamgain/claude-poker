@@ -1,0 +1,24 @@
+{
+  "name": "homa-poker",
+  "version": "1.0.0",
+  "private": true,
+  "description": "HOMA Poker: poker night when Diwali splits your friends across cities. Hold'em, Omaha and Teen Patti with everyone on camera.",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "test": "node --test test/*.test.js",
+    "build:vercel": "node scripts/build-vercel.js",
+    "dev:vercel": "node scripts/build-vercel.js && node scripts/dev-vercel.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "socket.io": "^4.8.1"
+  },
+  "devDependencies": {
+    "socket.io-client": "^4.8.4"
+  },
+  "license": "MIT"
+}
