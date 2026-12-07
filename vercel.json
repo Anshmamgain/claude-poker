@@ -10,6 +10,7 @@
     { "source": "/claudepoker", "destination": "/claudepoker/", "permanent": false },
     { "source": "/homapoker", "destination": "/homapoker/", "permanent": false },
     { "source": "/bluff", "destination": "/claudepoker/", "permanent": false },
+    { "source": "/bluff/", "destination": "/claudepoker/", "permanent": false },
     { "source": "/bluff/:path*", "destination": "/claudepoker/:path*", "permanent": false }
   ],
   "rewrites": [
