@@ -616,3 +616,8 @@ input[name="code"] { text-transform: uppercase; letter-spacing: 4px; font-weight
 .story blockquote { margin: 0 0 8px; font-size: 19px; line-height: 1.5; color: var(--ivory); font-style: italic; }
 .story .sig { color: var(--marigold-soft); }
 .story .sig::before { content: '- '; }
+
+.seat.claude-seat .tile { box-shadow: 0 0 0 2px rgba(125,211,192,.55), 0 8px 22px rgba(0,0,0,.45); }
+.seat.claude-seat.turn .tile { box-shadow: 0 0 0 4px var(--claude), 0 0 28px rgba(125,211,192,.6); }
+.claude-status { color: var(--muted); }
+.claude-status.on { color: var(--claude); font-weight: 600; }

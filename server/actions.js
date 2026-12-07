@@ -34,6 +34,11 @@ function act(room, pid, msg = {}, hooks = {}) {
           p.media = { mic: !!msg.mic, cam: !!msg.cam };
           break;
         }
+        case 'add-claude': {
+          const r = room.addClaude(pid);
+          err = r.error || null;
+          break;
+        }
         case 'add-ai': {
           const r = room.addAi(pid);
           err = r.error || null;

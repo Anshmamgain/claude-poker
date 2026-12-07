@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#1a1320">
-  <meta name="description" content="Claude Poker: play poker with friends and talk every hand through with your own Claude, by voice, on your Claude plan. No API key.">
+  <meta name="description" content="Claude Poker: play poker against your own Claude and talk to it by voice while you play. On your Claude plan, no API key. Not affiliated with Anthropic.">
   <title>Claude Poker</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -24,20 +24,20 @@
           <div class="card big red"><b>A</b><i>&#9829;</i></div>
           <div class="card big red"><b>A</b><i>&#9830;</i></div>
         </div>
-        <p class="kicker">Poker with your Claude, on your plan</p>
+        <p class="kicker">Your Claude is at the table</p>
         <h1 class="wordmark">Claude Poker</h1>
-        <p class="lede">Play poker with friends. Talk every hand through with your own Claude, by voice, on your Claude plan. No API key.</p>
+        <p class="lede">Play poker against your own Claude and talk to it by voice while you play. It runs on your Claude plan. No API key.</p>
       </div>
       <div class="entry">
         <form id="createForm" class="entry-card" autocomplete="off">
-          <h2>Start a table</h2>
+          <h2>Play against your Claude</h2>
           <label>Your name<input name="name" required maxlength="20" autocomplete="nickname"></label>
-          <label>Table name<input name="table" maxlength="40" value="Poker Night"></label>
-          <button class="btn primary" type="submit">Start table</button>
-          <p class="hint">You'll be the host. You pick the game and approve buy-ins.</p>
+          <label>Table name<input name="table" maxlength="40" value="Me vs my Claude"></label>
+          <button class="btn primary" type="submit">Deal me in</button>
+          <p class="hint">You sit down, your Claude takes the seat across from you, and you get its link. Friends can join too.</p>
         </form>
         <form id="joinForm" class="entry-card" autocomplete="off">
-          <h2>Join a table</h2>
+          <h2>Join a friend's table</h2>
           <label>Table code<input name="code" required minlength="5" maxlength="5" autocapitalize="characters" spellcheck="false"></label>
           <label>Your name<input name="name" required maxlength="20" autocomplete="nickname"></label>
           <button class="btn" type="submit">Join table</button>
@@ -48,13 +48,13 @@
         <li>No-Limit Hold'em</li><li>Pot-Limit Omaha</li><li>3 River Omaha</li><li>Teen Patti</li><li>Teen Patti Muflis</li><li>Teen Patti AK47</li><li class="house">Teen Patti Poker</li>
       </ul>
       <article class="story claude-steps">
-        <h2>Bring your Claude</h2>
+        <h2>Connect your Claude in a minute</h2>
         <ol>
-          <li>Sit at a table and press <b>Bring your Claude</b> to copy your private link.</li>
+          <li>Press <b>Deal me in</b> and copy the private link for your Claude's seat.</li>
           <li>In Claude, open <b>Customize &gt; Connectors</b>, choose <b>Add custom connector</b>, paste the link and press <b>Add</b>.</li>
-          <li>Start voice mode and say <i>"Look at my poker table."</i> It works on every Claude plan, Free included.</li>
+          <li>Start voice mode and say <i>"Let's play poker."</i> When the table says <b>Waiting on Claude</b>, say <i>"your move"</i>.</li>
         </ol>
-        <p class="note">Your Claude only ever sees your own cards. The host can switch Claude off for the whole table.</p>
+        <p class="note">The server shuffles and deals. Your Claude only ever sees its own cards, and you only ever see yours until the showdown.</p>
       </article>
       <article class="story">
         <h2>Why this exists</h2>
@@ -90,7 +90,7 @@
       <div class="top-actions">
         <button class="pill game-pill" id="gamePill" type="button"></button>
         <button class="btn small" id="inviteBtn" type="button"><span class="long">Invite friends</span><span class="short">Invite</span></button>
-        <button class="btn small claude-btn" id="claudeBtn" type="button"><span class="long">Bring your Claude</span><span class="short">Claude</span></button>
+        <button class="btn small claude-btn" id="claudeBtn" type="button"><span class="long">Your Claude</span><span class="short">Claude</span></button>
         <button class="btn small primary" id="startBtn" type="button" hidden>Start game</button>
         <button class="btn small" id="settingsBtn" type="button" hidden><span class="long">Table settings</span><span class="short">Settings</span></button>
         <button class="btn small panel-toggle" id="panelBtn" type="button">Chat</button>

@@ -63,7 +63,7 @@ async function loadRoom(code, now) {
   if (!json) return null;
   const room = snap.load(json);
   const seen = presence(seenFlat);
-  for (const p of room.players.values()) p.connected = p.ai ? true : now - (seen[p.id] || 0) < PRESENT_MS;
+  for (const p of room.players.values()) p.connected = p.ai || p.claudeSeat ? true : now - (seen[p.id] || 0) < PRESENT_MS;
   return room;
 }
 
@@ -250,20 +250,24 @@ const ops = {
     return { ok: true };
   },
 
-  // A player's Claude link. The key lives in their browser and in their Claude connector settings;
-  // Redis keeps only its hash and the seat it points at. Joining another table re-points the same key.
-  async 'claude-key'(body) {
+  // A player's Claude link. It points at the Claude seat that player added: Claude plays that seat.
+  // The key lives in their browser and in their Claude connector settings; Redis keeps only its hash.
+  // Seating a Claude at another table re-points the same key.
+  async 'claude-key'(body, now) {
     const code = cleanCode(body.code);
     const pid = cleanId(body.playerId);
     await checkToken(code, pid, body.token);
+    const room = await loadRoom(code, now);
+    const seat = room && [...room.players.values()].find((p) => p.claudeSeat && p.ownerId === pid && !p.kicked);
+    if (!seat) return { error: 'Seat your Claude at the table first.' };
     let key = typeof body.claudeKey === 'string' && /^[\w-]{24,64}$/.test(body.claudeKey) ? body.claudeKey : null;
     if (key) {
       const [known] = await store.pipeline([['GET', K.claude(hashKey(key))]]);
       if (!known) key = null;
     }
     if (!key) key = rand(32);
-    await store.pipeline([['SET', K.claude(hashKey(key)), JSON.stringify({ code, playerId: pid }), 'EX', CLAUDE_TTL]]);
-    return { ok: true, key };
+    await store.pipeline([['SET', K.claude(hashKey(key)), JSON.stringify({ code, playerId: seat.id, ownerId: pid }), 'EX', CLAUDE_TTL]]);
+    return { ok: true, key, seat: seat.id };
   },
 
   async ice() {

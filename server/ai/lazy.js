@@ -19,6 +19,18 @@ function aiStep(room, now) {
   room.aiState ||= {};
   let did = false;
   for (const p of room.players.values()) {
+    // A Claude seat is played from its owner's Claude app. Here we only keep it seated and bought in.
+    if (p.claudeSeat && !p.kicked && p.seat !== null) {
+      if (p.sitOut && !room.setSitOut(p.id, false)) did = true;
+      const st = (room.aiState[p.id] ||= {});
+      const asked = room.requests.some((r) => r.playerId === p.id);
+      if (p.stack === 0 && !p.pendingChips && !room.inLiveHand(p.id) && !asked && st.rebuyHand !== room.handNo) {
+        st.rebuyHand = room.handNo;
+        act(room, p.id, { type: 'buyin', amount: room.settings.buyIn });
+        did = true;
+      }
+      continue;
+    }
     if (!p.ai || p.kicked || p.seat === null) continue;
     const st = (room.aiState[p.id] ||= {});
     if (p.sitOut && !room.setSitOut(p.id, false)) did = true;

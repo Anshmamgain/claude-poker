@@ -28,7 +28,6 @@ const DEFAULT_SETTINGS = {
   turnTime: 45,
   chipValue: 1, // rupees per chip, for settling up
   autoApprove: false,
-  allowClaude: true, // players may bring their own Claude (it only ever sees their own cards)
 };
 
 const id = (n = 8) => crypto.randomBytes(n).toString('base64url').slice(0, n);
@@ -126,8 +125,10 @@ class Room {
     const a = Math.floor(Number(amount));
     this.requests = this.requests.filter((r) => r.playerId !== pid);
     const req = { id: id(8), playerId: pid, amount: a, at: Date.now() };
-    if (this.isHost(pid) || this.settings.autoApprove || p.ai) {
-      this.applyBuyIn(req, this.isHost(pid) || p.ai ? 'host' : 'auto');
+    // A Claude seat added by the host buys in like the host's own chips.
+    const hostsClaude = p.claudeSeat && this.isHost(p.ownerId);
+    if (this.isHost(pid) || this.settings.autoApprove || p.ai || hostsClaude) {
+      this.applyBuyIn(req, this.isHost(pid) || p.ai || hostsClaude ? 'host' : 'auto');
     } else {
       this.requests.push(req);
       this.addLog(`${p.name} asked to buy in for ${a}`);
@@ -245,6 +246,31 @@ class Room {
     return { pid: p.id };
   }
 
+  // A player's own Claude takes a seat as their opponent. Nobody on the server moves for it: it plays
+  // through the Claude Poker connector in its owner's Claude app, and the table waits for it.
+  addClaude(ownerId) {
+    const owner = this.get(ownerId);
+    if (!owner || owner.kicked) return { error: 'Join the table first' };
+    const mine = [...this.players.values()].find((p) => p.claudeSeat && p.ownerId === ownerId && !p.kicked);
+    if (mine) return { pid: mine.id, existing: true };
+    const seat = [4, 3, 5, 2, 6, 1, 7, 0].find((s) => !this.seats[s]); // across the table first
+    if (seat === undefined) return { error: 'The table is full' };
+    const taken = new Set([...this.players.values()].filter((p) => !p.kicked).map((p) => p.name));
+    let name = `${owner.name.slice(0, 12)}'s Claude`;
+    for (let i = 2; taken.has(name); i++) name = `${owner.name.slice(0, 10)}'s Claude ${i}`;
+    const p = this.addPlayer(name);
+    p.claudeSeat = true;
+    p.ownerId = ownerId;
+    p.connected = true;
+    if (this.settings.turnTime) {
+      this.settings = { ...this.settings, turnTime: 0 };
+      this.addLog('Move timer is off while a Claude plays, so it has time to talk');
+    }
+    const err = this.sit(p.id, seat, this.settings.buyIn);
+    if (err) { p.kicked = true; return { error: err }; }
+    return { pid: p.id };
+  }
+
   becomeAi(pid, notes) {
     const p = this.get(pid);
     if (!p) return 'Unknown player';
@@ -283,7 +309,6 @@ class Room {
       s.chipValue = v;
     }
     if (patch.autoApprove !== undefined) s.autoApprove = !!patch.autoApprove;
-    if (patch.allowClaude !== undefined) s.allowClaude = !!patch.allowClaude;
     if (patch.name !== undefined) this.name = String(patch.name).trim().slice(0, 40) || this.name;
     if (s.bb < s.sb) return 'Big blind must be at least the small blind';
     if (s.minBuyIn > s.maxBuyIn) return 'Minimum buy-in is above the maximum';
@@ -403,7 +428,8 @@ class Room {
       stack: handStacks.has(p.id) ? handStacks.get(p.id) : p.stack,
       pendingChips: p.pendingChips, connected: p.connected, sitOut: p.sitOut, leaving: p.leaveAfterHand,
       isHost: p.id === this.hostId, media: p.media, ai: !!p.ai,
-      claude: !!p.claudeAt && Date.now() - p.claudeAt < 10 * 60 * 1000, // their Claude looked in the last 10 minutes
+      claudeSeat: !!p.claudeSeat, ownerId: p.ownerId || null,
+      claude: !!p.claudeAt && Date.now() - p.claudeAt < 3 * 60 * 1000, // this Claude seat called its tools in the last 3 minutes
       requested: this.requests.some((r) => r.playerId === p.id),
     }));
     return {

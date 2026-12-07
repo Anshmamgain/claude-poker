@@ -198,7 +198,7 @@
       RTC.selfId = r.playerId;
       joined = true;
       history.pushState({ code }, '', `${BASE}/t/${code}${location.search}`);
-      enterTable();
+      enterTable().then(() => { if (HTTP) startVersusClaude(); });
     });
   });
 
@@ -251,7 +251,7 @@
     showScreen('tableScreen');
     buildSeats();
     render();
-    if (HTTP && loadClaudeKey()) pointClaude();
+    if (HTTP && loadClaudeKey() && myClaude()) pointClaude();
     if (!mediaStarted && !NOMEDIA) {
       mediaStarted = true;
       await RTC.init(socket);
@@ -452,8 +452,9 @@
 
       setMedia(media, p, v);
       $('.nm', el).textContent = p.name;
-      el.classList.toggle('claude', !!p.claude);
-      $('.nameplate', el).title = p.claude ? `${p.name} is talking it through with their Claude` : '';
+      el.classList.toggle('claude-seat', !!p.claudeSeat);
+      el.classList.toggle('claude', !!(p.claudeSeat && p.claude));
+      $('.nameplate', el).title = p.claudeSeat ? (p.claude ? 'Claude is connected and playing' : 'Waiting for this Claude to connect') : '';
       $('.stk', el).textContent = fmt(p.stack);
 
       let st = ''; let cls = '';
@@ -548,7 +549,10 @@
     } else if (h.sideShow) {
       m = `${esc(nameOf(v, h.sideShow.fromId))} asked ${esc(nameOf(v, h.sideShow.toId))} for a side show`;
     } else if (h.toActId) {
-      m = h.toActId === v.me ? 'Your move' : `${esc(nameOf(v, h.toActId))} to act`;
+      const actor = v.players.find((p) => p.id === h.toActId);
+      if (h.toActId === v.me) m = 'Your move';
+      else if (actor && actor.claudeSeat) m = `Waiting on ${esc(actor.name)}<span class="sub">${actor.ownerId === v.me ? 'Say "your move" in your Claude app' : 'Its owner talks to it in their Claude app'}</span>`;
+      else m = `${esc(nameOf(v, h.toActId))} to act`;
     } else if (h.kind === 'flop') m = 'All in. Running the board.';
     setHTML(msg, m);
   }
@@ -949,9 +953,6 @@
         <label>Maximum<input name="maxBuyIn" type="number" min="1" value="${s.maxBuyIn}"></label>
       </div>
       <label class="check"><input type="checkbox" name="autoApprove" ${s.autoApprove ? 'checked' : ''}>Approve buy-ins without asking me</label></fieldset>
-      <fieldset><legend>Claude</legend>
-        <label class="check"><input type="checkbox" name="allowClaude" ${s.allowClaude !== false ? 'checked' : ''}>Players can bring their own Claude to talk through their hands</label>
-        <p>A player's Claude only ever sees that player's own cards. Seats with Claude show a dot by the name.</p></fieldset>
       <fieldset><legend>Table</legend>
         <label>Table name<input name="name" maxlength="40" value="${esc(v.name)}"></label>
         <label>Time per move<select name="turnTime">${TIMES.map(([t, n]) => `<option value="${t}" ${s.turnTime === t ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
@@ -964,7 +965,7 @@
       <div class="row"><button class="btn" type="button" data-close>Cancel</button><button class="btn primary" type="submit">Save settings</button></div>`,
     async (fd) => {
       const patch = {
-        variant: fd.get('variant'), name: fd.get('name'), autoApprove: fd.get('autoApprove') === 'on', allowClaude: fd.get('allowClaude') === 'on', turnTime: Number(fd.get('turnTime')),
+        variant: fd.get('variant'), name: fd.get('name'), autoApprove: fd.get('autoApprove') === 'on', turnTime: Number(fd.get('turnTime')),
       };
       for (const k of ['sb', 'bb', 'boot', 'chaalLimit', 'potLimit', 'buyIn', 'minBuyIn', 'maxBuyIn', 'chipValue']) patch[k] = Number(fd.get(k));
       const r = await send('settings', { patch });
@@ -993,43 +994,59 @@
     });
   }
 
-  // ---------- bring your own Claude ----------
-  // The player adds a private link to their own Claude (custom connector). Claude then reads this seat only,
-  // on the player's own Claude plan. Claude Poker never touches their Claude account.
+  // ---------- play against your Claude ----------
+  // Your own Claude takes a seat as your opponent. You add a private link to your Claude app (a custom
+  // connector) and Claude plays that seat through its tools, on your own Claude plan, while you talk.
+  // Claude Poker never touches your Claude account, and Claude only ever sees its own cards.
   const loadClaudeKey = () => { try { return localStorage.getItem(K('claude-key')) || ''; } catch (e) { return ''; } };
   const saveClaudeKey = (k) => { try { localStorage.setItem(K('claude-key'), k); } catch (e) { /* private mode */ } };
   function claudeLink(key) { return `${location.origin}${BASE}/mcp/${key}`; }
+  const myClaude = () => (V ? V.players.find((p) => p.claudeSeat && p.ownerId === V.me) : null);
   function pointClaude() {
     return new Promise((res) => socket.emit('claude-key', { claudeKey: loadClaudeKey() }, (r) => {
       if (r && r.key) saveClaudeKey(r.key);
       res(r || { error: 'Could not reach the table' });
     }));
   }
+  // Start-a-table in one go: you sit, your Claude sits across the table, then you get its link.
+  async function startVersusClaude() {
+    if (!myPlayer(V) || myPlayer(V).seat === null) await send('sit', { seat: 0, amount: V.settings.buyIn });
+    if (!myClaude()) await send('add-claude');
+    openClaude();
+  }
   async function openClaude() {
     if (!HTTP) {
-      openModal(`<h2 id="modalTitle">Bring your Claude</h2>
+      openModal(`<h2 id="modalTitle">Play against your Claude</h2>
         <p>Claude connects from the internet, so it needs the hosted Claude Poker, not this local copy. Play at anshmamgain.com/claudepoker, or deploy your own copy to Vercel.</p>
         <div class="row"><button class="btn primary" type="button" data-close>Got it</button></div>`);
       return;
     }
+    if (!myClaude()) {
+      const r = await send('add-claude');
+      if (r.error) return;
+    }
     const r = await pointClaude();
     if (!r.key) { toast(r.error || 'Could not make your Claude link', 'error'); return; }
     const link = claudeLink(r.key);
-    openModal(`<h2 id="modalTitle">Bring your Claude</h2>
-      <p>Talk through every hand with your own Claude, by voice or text, on your Claude plan. No API key. It only ever sees your cards.</p>
+    const c = myClaude();
+    const status = c && c.claude ? '<p class="claude-status on">Your Claude is connected and in its seat.</p>' : '<p class="claude-status">Your Claude has a seat. It joins the game once you add the link below.</p>';
+    openModal(`<h2 id="modalTitle">Play against your Claude</h2>
+      ${status}
       <ol class="steps">
         <li>Copy your private link.</li>
-        <li>In Claude (claude.ai or the desktop app), open <b>Customize &gt; Connectors</b>, press <b>Add</b>, then <b>Add custom connector</b>. Paste the link and press <b>Add</b>.</li>
-        <li>Open the Claude app, start voice mode and say <i>"Look at my poker table."</i> Set Claude Poker's tools to <b>Always allow</b> so voice never stops to ask.</li>
+        <li>In Claude on the web or the desktop app, open <b>Customize &gt; Connectors</b>, press <b>Add</b>, then <b>Add custom connector</b>. Paste the link and press <b>Add</b>. Works on your Claude plan. No API key.</li>
+        <li>On your phone, open the Claude app, start voice mode and say <i>"Let's play poker. Look at the table."</i> When the table says <b>Waiting on Claude</b>, say <i>"your move"</i>. Set the tools to <b>Always allow</b> so voice never stops to ask.</li>
       </ol>
       <div class="linkbox"><input readonly value="${esc(link)}" aria-label="Your private Claude link"><button class="btn primary" type="button" data-copy>Copy</button></div>
-      <p class="hint">Keep it private: anyone with it can read your cards. It follows you to every table you join from this browser.</p>
-      <div class="row"><button class="btn" type="button" data-close>Done</button></div>`, null, {
+      <p class="hint">Claude sees only its own cards, and you see only yours. Keep the link private: it plays your Claude's seat. It follows you to every table where you seat your Claude.</p>
+      <div class="row"><button class="btn" type="button" data-close>Done</button>${V && V.isHost && V.paused ? '<button class="btn primary" type="button" data-start>Start the game</button>' : ''}</div>`, null, {
       onOpen: (form) => {
         form.querySelector('[data-copy]').addEventListener('click', async () => {
           const input = form.querySelector('.linkbox input');
           try { await navigator.clipboard.writeText(input.value); toast('Link copied. Paste it into Claude.'); } catch (e) { input.select(); }
         });
+        const st = form.querySelector('[data-start]');
+        if (st) st.addEventListener('click', async () => { const r2 = await send('start'); if (!r2.error) closeModal(); });
       },
     });
   }

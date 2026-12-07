@@ -1,57 +1,57 @@
 'use strict';
-// Claude Poker for Claude: a remote MCP server that each player adds to their OWN Claude as a custom connector.
-// Claude then talks poker with them, in voice mode too, on their own Claude plan. Claude Poker never sees or
-// needs anyone's Claude login or an API key: Claude calls these tools, and the tools answer for one seat.
+// Claude Poker: you play poker AGAINST your own Claude while you talk to it by voice.
+// This file is the remote MCP server that each player adds to their own Claude as a custom connector.
+// Claude plays one seat at the table through these tools, on the player's own Claude plan: Claude Poker
+// never sees or needs anyone's Claude login or an API key.
+//
+// Fair by construction: the deck and every hidden hand live on the server. These tools answer from the
+// Claude seat's own view only, so Claude sees its own cards and never yours; your browser gets your view
+// only, so you never see Claude's cards before a showdown.
 //
 // Transport: MCP Streamable HTTP, stateless. Every POST carries a JSON-RPC message; we answer with JSON.
-// Auth: the player's Claude Poker key, in the URL (/mcp/<key>) or as "Authorization: Bearer <key>".
+// Auth: the player's private key, in the URL (/mcp/<key>) or as "Authorization: Bearer <key>".
 const { Narrator } = require('./ai/narrator');
-const { equity, hint, decide } = require('./ai/brain');
+const { equity } = require('./ai/brain');
 const { act } = require('./actions');
 const store = require('./store');
 const S = require('./serverless');
 
 const PROTOCOLS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
-const SERVER = { name: 'claude-poker', title: 'Claude Poker', version: '1.1.0' };
+const SERVER = { name: 'claude-poker', title: 'Claude Poker', version: '2.0.0' };
+const WAIT_MS = () => Number(process.env.CLAUDE_WAIT_MS) || 20000;
 const INSTRUCTIONS = [
-  'You are sitting beside the user at their Claude Poker poker table, talking it through with them, often by voice.',
-  'Call look_at_table first and again whenever the hand may have moved on. You only ever see the user\'s own cards; never claim to know anyone else\'s.',
-  'Keep spoken replies short and natural, like a friend at the table. Give odds in plain words.',
-  'Only call make_move when the user clearly tells you which move to make. Never play on your own.',
+  'You are a player at a Claude Poker table, playing poker against the user (and sometimes their friends) while you talk with them, often by voice.',
+  'Call look_at_table to see your own cards and the table. When it is not your turn, call wait_for_my_turn. When it is your turn, decide and call make_move.',
+  'You only ever see your own cards. Never claim to know anyone else\'s hand. You may bluff, needle and trash talk like a friend at a home game, but keep it warm.',
+  'Keep spoken lines short. Do not reveal your own cards while a hand is live unless you choose to as a bluff.',
 ].join(' ');
 
 const READ = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
+const MOVES = ['fold', 'check', 'call', 'bet', 'raise', 'allin', 'see', 'chaal', 'pack', 'show', 'sideshow', 'accept_sideshow', 'deny_sideshow'];
 const TOOLS = [
   {
     name: 'look_at_table',
-    title: 'Look at my poker table',
-    description: 'See the Claude Poker table from my seat: the game and stakes, the pot, the board, my cards and what I have, every player\'s stack and last action, whose turn it is, my options, and the recent table log.',
+    title: 'Look at the poker table',
+    description: 'See the table from your own seat: the game and stakes, the pot, the board, YOUR hidden cards and what you have, every stack and last action, whose turn it is, your legal moves, and your chance to win with your cards. Other players\' cards stay hidden until a showdown.',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
     annotations: READ,
   },
   {
-    name: 'my_odds',
-    title: 'My hand and my odds',
-    description: 'My cards, what I have, my chance to win against the players still in the hand, and what calling costs compared with the pot.',
-    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
-    annotations: READ,
-  },
-  {
-    name: 'suggest_move',
-    title: 'Suggest my move',
-    description: 'A plain, numbers-based suggestion for my move right now, with the reason. One opinion to weigh, not an order.',
+    name: 'wait_for_my_turn',
+    title: 'Wait for my turn',
+    description: 'Wait up to about 20 seconds until it is your turn, then see the table. If it is still not your turn, it says who the table is waiting on; call it again when you are ready.',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
     annotations: READ,
   },
   {
     name: 'make_move',
     title: 'Make my move',
-    description: 'Play a move at the table for me. Use it only when I clearly say which move. Poker: fold, check, call, raise (amount = my TOTAL bet this street), allin. Teen Patti: see, chaal, raise, pack, show, sideshow, allin, accept_sideshow, deny_sideshow.',
+    description: 'Play your move. Hold\'em and Omaha: fold, check, call, bet or raise (amount = your TOTAL bet this street), allin. Teen Patti games: see, chaal, raise, pack, show, sideshow, allin, accept_sideshow, deny_sideshow.',
     inputSchema: {
       type: 'object',
       properties: {
-        action: { type: 'string', enum: ['fold', 'check', 'call', 'raise', 'allin', 'see', 'chaal', 'pack', 'show', 'sideshow', 'accept_sideshow', 'deny_sideshow'] },
-        amount: { type: 'integer', description: 'Poker raises only: my total bet for this street.' },
+        action: { type: 'string', enum: MOVES },
+        amount: { type: 'integer', description: 'Bets and raises in Hold\'em and Omaha only: your total bet for this street.' },
       },
       required: ['action'],
       additionalProperties: false,
@@ -59,9 +59,9 @@ const TOOLS = [
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
   },
   {
-    name: 'send_chat',
+    name: 'say_at_table',
     title: 'Say something in the table chat',
-    description: 'Post a short message in the table chat as me. Everyone sees it, marked as sent through Claude.',
+    description: 'Post a short line in the table chat, for everyone at the table to read. Use it for trash talk your opponents should see on screen.',
     inputSchema: { type: 'object', properties: { text: { type: 'string', maxLength: 300 } }, required: ['text'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
   },
@@ -90,7 +90,8 @@ const RULES = {
 
 const text = (t) => ({ content: [{ type: 'text', text: t }] });
 const fail = (t) => ({ content: [{ type: 'text', text: t }], isError: true });
-const NOT_LINKED = 'This Claude Poker link is not connected to a seat. Open your Claude Poker table, press "Bring your Claude", and add the link it shows as a custom connector in Claude.';
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const NOT_LINKED = 'This Claude Poker link is not connected to a seat. The player should open their table, press "Play against your Claude", and add the link it shows as a custom connector.';
 
 // ---------------------------------------------------------------------------
 async function seatFor(key) {
@@ -105,79 +106,112 @@ function isMyTurn(v) {
   return !!(h && !h.ended && h.me && (h.me.legal || h.me.sideShowRequest));
 }
 
-function recentLog(room) {
-  return room.logLines.slice(-12).map((l) => `  ${l.text}`).join('\n');
+const nameOf = (v, id) => (v.players.find((p) => p.id === id) || {}).name || 'someone';
+
+// The table from Claude's seat, in plain words.
+function describe(room, v) {
+  const lines = [new Narrator().text(v).replace(/\(YOU\)/g, '(YOU, Claude)')];
+  const h = v.hand;
+  if (h && !h.ended && h.me && h.me.cards) {
+    const eq = equity(v);
+    if (eq !== null) lines.push(`Your chance to win with your cards against the players still in: about ${Math.round(eq * 100)}%.`);
+  }
+  if (isMyTurn(v)) lines.push('IT IS YOUR TURN. Decide and call make_move.');
+  else if (h && !h.ended && h.toActId) lines.push(`Waiting on ${nameOf(v, h.toActId)}. Call wait_for_my_turn.`);
+  else if (h && h.ended && h.result) lines.push(`Hand over: ${h.result.message}.${v.paused ? ' The game is paused.' : ' The next hand deals in a few seconds.'}`);
+  else if (v.paused) lines.push('The game is paused. The host starts it from the table.');
+  const log = room.logLines.slice(-8).map((l) => `  ${l.text}`).join('\n');
+  if (log) lines.push(`Recent table log:\n${log}`);
+  return lines.join('\n');
+}
+
+// Load the Claude seat's table, play it forward to now, mark Claude as present.
+async function withSeat(seat, fn) {
+  const now = Date.now();
+  return S.withLock(seat.code, async () => {
+    const room = await S.loadRoom(seat.code, now);
+    if (!room) return fail('That table has closed. Ask the player to start a new one.');
+    const me = room.get(seat.playerId);
+    if (!me || me.kicked || !me.claudeSeat) return fail('Your seat is gone from that table.');
+    let changed = S.catchUp(room, now);
+    if (!me.claudeAt || now - me.claudeAt > 45000) { me.claudeAt = now; changed = true; }
+    const out = await fn(room, me, () => { changed = true; });
+    if (changed) await S.saveRoom(room);
+    return out;
+  });
+}
+
+async function waitForTurn(seat) {
+  const start = Date.now();
+  let seenVer = null;
+  let first = true;
+  for (;;) {
+    const [[ver, due]] = await store.pipeline([['MGET', S.K.ver(seat.code), S.K.due(seat.code)]]);
+    if (!ver) return fail('That table has closed.');
+    const dueNow = Number(due) && Number(due) <= Date.now();
+    if (first || dueNow || ver !== seenVer) {
+      first = false;
+      const r = await withSeat(seat, (room, me) => {
+        const v = room.viewFor(me.id);
+        return { mine: isMyTurn(v), body: describe(room, v), v };
+      });
+      if (r.isError) return r;
+      seenVer = (await store.pipeline([['GET', S.K.ver(seat.code)]]))[0];
+      if (r.mine) return text(r.body);
+      const h = r.v.hand;
+      if (Date.now() - start >= WAIT_MS()) {
+        const who = h && !h.ended && h.toActId ? `Still waiting on ${nameOf(r.v, h.toActId)}.` : 'No hand needs you yet.';
+        return text(`${who} Call wait_for_my_turn again when you are ready.\n\n${r.body}`);
+      }
+    }
+    if (Date.now() - start >= WAIT_MS()) return text('Still not your turn. Call wait_for_my_turn again when you are ready.');
+    await sleep(700);
+  }
 }
 
 async function callTool(key, name, args) {
   if (name === 'game_rules' && args.game) return text(RULES[args.game] || 'Unknown game.');
   const seat = await seatFor(key);
   if (!seat) return fail(NOT_LINKED);
-  const now = Date.now();
-  return S.withLock(seat.code, async () => {
-    const room = await S.loadRoom(seat.code, now);
-    if (!room) return fail('That table has closed. Start or join a table and press "Bring your Claude" again.');
-    const p = room.get(seat.playerId);
-    if (!p || p.kicked) return fail('You are no longer at that table.');
-    let changed = S.catchUp(room, now);
-    const v0 = room.viewFor(p.id);
-    if (name === 'game_rules') return text(RULES[(v0.hand && v0.hand.variant) || room.settings.variant]);
-    if (!room.settings.allowClaude) return fail('The host has turned Claude off at this table, so I cannot look at it right now.');
-
-    const stamp = () => { if (!p.claudeAt || now - p.claudeAt > 60000) { p.claudeAt = now; changed = true; } };
-    const finish = async (result, force) => { stamp(); if (changed || force) await S.saveRoom(room); return result; };
-
-    if (name === 'look_at_table') {
-      const body = new Narrator().text(v0);
-      const turn = isMyTurn(v0) ? '\nIT IS YOUR TURN.' : '';
-      return finish(text(`${body}${turn}\nRecent table log:\n${recentLog(room)}`));
-    }
-    if (name === 'my_odds') {
-      const h = v0.hand;
-      if (!h || !h.me) return finish(text('You are not in a hand right now.'));
-      const eq = equity(v0);
-      const mine = new Narrator().text(v0).split('\n').filter((l) => l.startsWith('Your cards')).join(' ');
-      const odds = hint(v0, eq) || (eq === null ? 'Your strength is unknown until you look at your cards.' : `Chance to win against the players still in: about ${Math.round(eq * 100)}%.`);
-      return finish(text(`${mine}\n${odds}`.trim()));
-    }
-    if (name === 'suggest_move') {
-      if (!isMyTurn(v0)) return finish(text(v0.hand && !v0.hand.ended ? 'It is not your turn yet.' : 'No hand is waiting on you right now.'));
-      const eq = equity(v0);
-      const m = decide(v0, eq);
-      const say = m.type === 'raise' && m.amount ? `raise to ${m.amount}` : m.type === 'sideshow-reply' ? (m.accept ? 'accept the side show' : 'deny the side show') : m.type;
-      return finish(text(`Suggestion: ${say}. ${hint(v0, eq)}`.trim()));
+  if (name === 'wait_for_my_turn') return waitForTurn(seat);
+  return withSeat(seat, (room, me, touched) => {
+    const v = room.viewFor(me.id);
+    if (name === 'game_rules') return text(RULES[(v.hand && v.hand.variant) || room.settings.variant]);
+    if (name === 'look_at_table') return text(describe(room, v));
+    if (name === 'say_at_table') {
+      const err = room.addChat(me.id, args.text, { claude: true });
+      if (err) return fail(err);
+      touched();
+      return text('Said at the table.');
     }
     if (name === 'make_move') {
-      if (!isMyTurn(v0)) return finish(fail('It is not your turn, so no move was made.'));
-      const h = v0.hand;
+      if (!isMyTurn(v)) {
+        const h = v.hand;
+        return fail(h && !h.ended && h.toActId ? `It is not your turn: the table is waiting on ${nameOf(v, h.toActId)}. Call wait_for_my_turn.` : 'There is no hand waiting on you right now.');
+      }
+      const h = v.hand;
       const tp = h.kind === 'teenpatti';
       const map = {
         fold: tp ? 'pack' : 'fold', pack: tp ? 'pack' : 'fold', check: 'check', call: tp ? 'chaal' : 'call', chaal: tp ? 'chaal' : 'call',
-        raise: 'raise', allin: 'allin', see: 'see', show: 'show', sideshow: 'sideshow',
+        bet: 'raise', raise: 'raise', allin: 'allin', see: 'see', show: 'show', sideshow: 'sideshow',
       };
       let msg;
       if (args.action === 'accept_sideshow' || args.action === 'deny_sideshow') msg = { type: 'sideshow-reply', accept: args.action === 'accept_sideshow' };
       else if (map[args.action]) msg = { type: map[args.action] };
-      else return finish(fail(`Unknown move "${args.action}".`));
+      else return fail(`Unknown move "${args.action}".`);
       if (msg.type === 'raise' && !tp) {
         const L = h.me.legal || {};
         const n = Math.round(Number(args.amount));
-        if (!Number.isFinite(n)) return finish(fail(`Say how much: a total bet between ${L.minRaiseTo} and ${L.maxRaiseTo}.`));
+        if (!Number.isFinite(n)) return fail(`Say how much: a total bet between ${L.minRaiseTo} and ${L.maxRaiseTo}.`);
         msg.amount = Math.max(L.minRaiseTo || n, Math.min(L.maxRaiseTo || n, n));
       }
-      const err = act(room, p.id, msg);
-      if (err) return finish(fail(`The table refused that move: ${err}`));
-      changed = true;
-      S.catchUp(room, now);
-      const v1 = room.viewFor(p.id);
-      const again = isMyTurn(v1) ? ' It is still your turn.' : '';
-      return finish(text(`Done: ${msg.type === 'raise' && msg.amount ? `raise to ${msg.amount}` : args.action}.${again}`), true);
-    }
-    if (name === 'send_chat') {
-      const err = room.addChat(p.id, args.text, { claude: true });
-      if (err) return finish(fail(err));
-      changed = true;
-      return finish(text('Sent to the table chat.'), true);
+      const err = act(room, me.id, msg);
+      if (err) return fail(`The table refused that move: ${err}`);
+      touched();
+      S.catchUp(room, Date.now());
+      const after = room.viewFor(me.id);
+      const said = msg.type === 'raise' && msg.amount ? `${args.action === 'bet' ? 'bet' : 'raise to'} ${msg.amount}` : args.action;
+      return text(`You played: ${said}.\n\n${describe(room, after)}`);
     }
     return fail(`Unknown tool ${name}`);
   });

@@ -1,6 +1,7 @@
 'use strict';
-// The Claude connector (remote MCP) end to end on the in-memory Redis:
-// protocol basics, a player's Claude sees only that player's cards, moves, chat, the host switch, bad links.
+// You against your own Claude, end to end on the in-memory Redis: the MCP handshake, Claude's seat,
+// hidden cards both ways, Claude's moves through tools, waiting for its turn, and bad links.
+process.env.CLAUDE_WAIT_MS = '1200';
 const test = require('node:test');
 const assert = require('node:assert');
 const { handle } = require('../server/serverless');
@@ -9,108 +10,106 @@ const { handleMcp, TOOLS } = require('../server/claude');
 const call = async (op, body) => (await handle(op, body)).json;
 const who = (r) => ({ code: r.code, playerId: r.playerId, token: r.token, sid: r.sid });
 let rid = 0;
-const mcp = async (key, method, params, how = 'path') => {
-  const out = await handleMcp({
-    method: 'POST',
-    key: how === 'path' ? key : undefined,
-    auth: how === 'bearer' ? `Bearer ${key}` : undefined,
-    body: { jsonrpc: '2.0', id: ++rid, method, params },
-  });
-  return out.json;
-};
+const mcp = async (key, method, params, how = 'path') => (await handleMcp({
+  method: 'POST',
+  key: how === 'path' ? key : undefined,
+  auth: how === 'bearer' ? `Bearer ${key}` : undefined,
+  body: { jsonrpc: '2.0', id: ++rid, method, params },
+})).json;
 const tool = async (key, name, args = {}, how) => {
   const r = await mcp(key, 'tools/call', { name, arguments: args }, how);
   return { text: r.result.content.map((c) => c.text).join('\n'), isError: !!r.result.isError };
 };
 const cardText = (c) => `${{ T: '10' }[c[0]] || c[0]}${{ s: '♠', h: '♥', d: '♦', c: '♣' }[c[1]]}`;
+const view = async (p) => (await call('poll', { ...who(p), v: null })).state;
 
-async function table() {
-  const host = await call('create', { name: 'Asha', table: 'Claude night' });
-  const guest = await call('join', { code: host.code, name: 'Bilal' });
-  await call('act', { ...who(host), msg: { type: 'sit', seat: 0, amount: 1000 } });
-  await call('act', { ...who(guest), msg: { type: 'sit', seat: 3, amount: 1000 } });
-  const s = (await call('poll', { ...who(host), v: null })).state;
-  const req = s.requests.find((r) => r.playerId === guest.playerId);
-  if (req) await call('act', { ...who(host), msg: { type: 'approve', reqId: req.id } });
-  await call('act', { ...who(host), msg: { type: 'start' } });
-  return { host, guest };
+// You sit down, seat your Claude, get its link, and start.
+async function versusClaude(name = 'Asha') {
+  const me = await call('create', { name, table: 'Me vs my Claude' });
+  assert.ok((await call('act', { ...who(me), msg: { type: 'sit', seat: 0, amount: 1000 } })).ok);
+  const added = await call('act', { ...who(me), msg: { type: 'add-claude' } });
+  assert.ok(added.ok, added.error);
+  const { key, seat } = await call('claude-key', who(me));
+  assert.ok(key && seat);
+  assert.ok((await call('act', { ...who(me), msg: { type: 'start' } })).ok);
+  return { me, key, seat };
 }
 
 test('speaks MCP: initialize, tools, notifications, unknown methods', async () => {
   const init = await mcp('', 'initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 't', version: '1' } });
   assert.strictEqual(init.result.protocolVersion, '2025-06-18');
-  assert.ok(init.result.capabilities.tools);
   assert.strictEqual(init.result.serverInfo.name, 'claude-poker');
+  assert.ok(/playing poker against the user/.test(init.result.instructions));
   const list = await mcp('', 'tools/list', {});
   assert.deepStrictEqual(list.result.tools.map((t) => t.name), TOOLS.map((t) => t.name));
-  const note = await handleMcp({ method: 'POST', body: { jsonrpc: '2.0', method: 'notifications/initialized' } });
-  assert.strictEqual(note.status, 202);
+  assert.strictEqual((await handleMcp({ method: 'POST', body: { jsonrpc: '2.0', method: 'notifications/initialized' } })).status, 202);
   assert.strictEqual((await mcp('', 'nope/nope', {})).error.code, -32601);
   assert.strictEqual((await handleMcp({ method: 'GET' })).status, 405);
 });
 
-test("a player's Claude sees only that player's cards, suggests, moves and chats", async () => {
-  const { host, guest } = await table();
-  const { key } = await call('claude-key', { ...who(host) });
-  assert.ok(key && key.length >= 24);
-  const hv = (await call('poll', { ...who(host), v: null })).state;
-  const gv = (await call('poll', { ...who(guest), v: null })).state;
+test('your Claude gets its own seat, its own hidden cards, and never sees yours', async () => {
+  const { me, key, seat } = await versusClaude();
+  const mine = await view(me);
+  const claudeSeat = mine.players.find((p) => p.id === seat);
+  assert.ok(claudeSeat && claudeSeat.claudeSeat && claudeSeat.seat !== null && claudeSeat.stack >= 980, 'Claude sits with chips (less its blind)');
+  assert.strictEqual(mine.settings.turnTime, 0, 'no move timer while a Claude plays');
 
+  // your browser never receives Claude's cards
+  const theirs = mine.hand.players.find((p) => p.id === seat);
+  assert.ok(theirs.cards.every((c) => c === null), "the browser got Claude's cards");
+
+  // Claude sees its own two cards and not yours
   const look = await tool(key, 'look_at_table');
   assert.ok(!look.isError, look.text);
-  for (const c of hv.hand.me.cards) assert.ok(look.text.includes(cardText(c)), `own card ${c} missing`);
-  assert.ok(!gv.hand.me.cards.every((c) => look.text.includes(cardText(c))), "the guest's hand leaked into the host's Claude");
-
-  const odds = await tool(key, 'my_odds', {}, 'bearer');
-  assert.ok(/\d+%/.test(odds.text), odds.text);
-
-  const mover = hv.hand.toActId === host.playerId;
-  const sug = await tool(key, 'suggest_move');
-  assert.ok(mover ? /^Suggestion:/.test(sug.text) : /not your turn/i.test(sug.text), sug.text);
-
-  // play the move Claude was told to make, when it is the host's turn
-  if (!mover) {
-    const L = gv.hand.me.legal;
-    await call('act', { ...who(guest), msg: { type: L.canCheck ? 'check' : 'call' } });
-  }
-  const before = (await call('poll', { ...who(host), v: null })).state;
-  const L = before.hand.me.legal;
-  const moved = await tool(key, 'make_move', { action: L.canCheck ? 'check' : 'call' });
-  assert.ok(!moved.isError, moved.text);
-  const after = (await call('poll', { ...who(host), v: null })).state;
-  assert.notStrictEqual(after.hand.toActId, host.playerId, 'the move went through');
-
-  const chat = await tool(key, 'send_chat', { text: 'nice hand' });
-  assert.ok(!chat.isError);
-  const gv2 = (await call('poll', { ...who(guest), v: null })).state;
-  const line = gv2.chat[gv2.chat.length - 1];
-  assert.strictEqual(line.text, 'nice hand');
-  assert.strictEqual(line.claude, true);
-  assert.strictEqual(gv2.players.find((p) => p.id === host.playerId).claude, true, 'the seat shows Claude is with them');
-
-  const rules = await tool(key, 'game_rules', { game: 'tppoker' });
-  assert.ok(/joker/.test(rules.text));
+  assert.ok(/YOU, Claude/.test(look.text));
+  assert.ok(!mine.hand.me.cards.every((c) => look.text.includes(cardText(c))), "Claude's tools leaked your cards");
+  const own = look.text.match(/Your cards: (\S+) (\S+)/);
+  assert.ok(own, 'Claude is told its own cards');
+  assert.ok(!mine.hand.me.cards.map(cardText).includes(own[1]) || !mine.hand.me.cards.map(cardText).includes(own[2]));
 });
 
-test('the host can switch Claude off, and a bad link explains itself', async () => {
-  const { host, guest } = await table();
-  const { key } = await call('claude-key', { ...who(guest) });
-  assert.ok(!(await tool(key, 'look_at_table')).isError);
-  await call('act', { ...who(host), msg: { type: 'settings', patch: { allowClaude: false } } });
-  const off = await tool(key, 'look_at_table');
-  assert.ok(off.isError && /host has turned Claude off/.test(off.text), off.text);
+test('Claude plays through its tools, and waits for its turn', async () => {
+  const { me, key, seat } = await versusClaude('Bilal');
+  for (let i = 0; i < 40; i++) {
+    const v = await view(me);
+    if (!v.hand || v.hand.ended) break;
+    if (v.hand.toActId === me.playerId) {
+      // while it's your move, Claude cannot act and its wait returns without its turn
+      const early = await tool(key, 'make_move', { action: 'call' });
+      assert.ok(early.isError && /not your turn/.test(early.text), early.text);
+      const waited = await tool(key, 'wait_for_my_turn');
+      assert.ok(/Still (waiting on|not your turn)/.test(waited.text), waited.text);
+      const L = v.hand.me.legal;
+      assert.ok((await call('act', { ...who(me), msg: { type: L.canCheck ? 'check' : 'call' } })).ok);
+    } else {
+      assert.strictEqual(v.hand.toActId, seat);
+      const ready = await tool(key, 'wait_for_my_turn');
+      assert.ok(/IT IS YOUR TURN/.test(ready.text), ready.text);
+      const canCheck = /Your options: check/.test(ready.text);
+      const r = await tool(key, 'make_move', { action: canCheck ? 'check' : 'call' });
+      assert.ok(!r.isError, r.text);
+    }
+  }
+  const end = await view(me);
+  assert.ok(end.hand.ended, 'the hand finished between you and your Claude');
+  assert.strictEqual(end.players.reduce((n, p) => n + p.stack, 0), 2000, 'no chips lost');
+  assert.strictEqual(end.players.find((p) => p.id === seat).claude, true, 'the seat shows Claude is connected');
+  const talk = await tool(key, 'say_at_table', { text: 'nice hand, Bilal' });
+  assert.ok(!talk.isError);
+  const after = await view(me);
+  assert.strictEqual(after.chat.at(-1).claude, true);
+});
+
+test('bad links explain themselves, and one link follows you to a new table', async () => {
   const bad = await tool('not-a-real-key-not-a-real-key', 'look_at_table');
   assert.ok(bad.isError && /not connected to a seat/.test(bad.text));
-  const none = await tool('', 'my_odds');
-  assert.ok(none.isError);
-});
-
-test('one Claude link follows the player to a new table', async () => {
-  const first = await table();
-  const { key } = await call('claude-key', { ...who(first.host) });
-  const second = await call('create', { name: 'Asha', table: 'Second table' });
-  const again = await call('claude-key', { ...who(second), claudeKey: key });
-  assert.strictEqual(again.key, key, 'same key is kept');
-  const look = await tool(key, 'look_at_table');
-  assert.ok(look.text.includes('Second table'), look.text.slice(0, 200));
+  assert.ok((await tool('', 'wait_for_my_turn')).isError);
+  const first = await versusClaude('Chirag');
+  const second = await call('create', { name: 'Chirag', table: 'Rematch' });
+  await call('act', { ...who(second), msg: { type: 'sit', seat: 0, amount: 1000 } });
+  assert.ok((await call('claude-key', { ...who(second), claudeKey: first.key })).error, 'no Claude seated there yet');
+  await call('act', { ...who(second), msg: { type: 'add-claude' } });
+  const again = await call('claude-key', { ...who(second), claudeKey: first.key });
+  assert.strictEqual(again.key, first.key, 'same link, new table');
+  assert.ok((await tool(first.key, 'look_at_table')).text.includes('Rematch'));
 });
