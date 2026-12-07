@@ -146,7 +146,8 @@ const CONFIG = JSON.stringify({ base: BASE, socket: SOCKET_URL }).replace(/</g, 
 function page(req, res) {
   const html = fs.readFileSync(path.join(PUBLIC, 'index.html'), 'utf8')
     .replaceAll('%BASE%', BASE)
-    .replace('<!--CONFIG-->', `<script>window.POKER_CONFIG=${CONFIG}</script>`);
+    .replace('<!--CONFIG-->', `<script>window.POKER_CONFIG=${CONFIG}</script>`)
+    .replace('<!--ANALYTICS-->', '');
   res.set('Cache-Control', 'no-cache').type('html').send(html);
 }
 

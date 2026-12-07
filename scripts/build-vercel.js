@@ -7,6 +7,7 @@ const path = require('path');
 
 const ROOT = path.join(__dirname, '..');
 const BASES = ['/claudepoker', '/homapoker'];
+const CLARITY = 'zpgxd6n9as'; // Microsoft Clarity project, shared with anshmamgain.com
 
 fs.rmSync(path.join(ROOT, 'dist'), { recursive: true, force: true });
 for (const BASE of BASES) {
@@ -17,10 +18,16 @@ for (const BASE of BASES) {
     fs.copyFileSync(path.join(ROOT, 'public', f), path.join(OUT, f));
   }
   const config = JSON.stringify({ base: BASE, socket: '', mode: 'http' });
+  const analytics = [
+    '<script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>',
+    `<script defer src="${BASE}/_vercel/insights/script.js" data-endpoint="${BASE}/_vercel/insights"></script>`,
+    `<script>(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);})(window, document, "clarity", "script", "${CLARITY}");</script>`,
+  ].join('\n  ');
   const html = fs.readFileSync(path.join(ROOT, 'public', 'index.html'), 'utf8')
     .replace(/<script src="%BASE%\/socket\.io\/socket\.io\.js"><\/script>\n?/, '')
     .replaceAll('%BASE%', BASE)
-    .replace('<!--CONFIG-->', `<script>window.POKER_CONFIG=${config}</script>`);
+    .replace('<!--CONFIG-->', `<script>window.POKER_CONFIG=${config}</script>`)
+    .replace('<!--ANALYTICS-->', analytics);
   if (html.includes('%BASE%') || html.includes('socket.io')) throw new Error('page still points at Socket.IO');
   fs.writeFileSync(path.join(OUT, 'index.html'), html);
   console.log(`built dist${BASE}: ${fs.readdirSync(OUT).length} files`);

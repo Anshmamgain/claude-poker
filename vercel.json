@@ -14,6 +14,7 @@
     { "source": "/bluff/:path*", "destination": "/claudepoker/:path*", "permanent": false }
   ],
   "rewrites": [
+    { "source": "/:base(claudepoker|homapoker)/_vercel/insights/:path*", "destination": "/_vercel/insights/:path*" },
     { "source": "/:base(claudepoker|homapoker)/api/:op", "destination": "/api/game?op=:op" },
     { "source": "/:base(claudepoker|homapoker)/mcp/:key", "destination": "/api/mcp?key=:key" },
     { "source": "/:base(claudepoker|homapoker)/mcp", "destination": "/api/mcp" },

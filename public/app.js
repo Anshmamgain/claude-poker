@@ -14,6 +14,8 @@
     return `₹${amt.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
   };
   const mq = window.matchMedia('(max-width: 860px)');
+  // Product events for Microsoft Clarity (loaded only on the hosted build). Names only, never player data.
+  const track = (name) => { try { if (typeof window.clarity === 'function') window.clarity('event', name); } catch (e) { /* analytics is optional */ } };
 
   const SUIT = { s: '♠', h: '♥', d: '♦', c: '♣' };
   const SUIT_NAME = { s: 'spades', h: 'hearts', d: 'diamonds', c: 'clubs' };
@@ -186,6 +188,7 @@
 
   $('#createForm').addEventListener('submit', (e) => {
     e.preventDefault();
+    track('deal_me_in');
     const f = new FormData(e.target);
     const name = String(f.get('name')).trim();
     localStorage.setItem(K('name'), name);
@@ -238,7 +241,14 @@
     });
   });
   socket.on('disconnect', () => { if (joined) toast('Connection lost. Reconnecting…', 'error', 2500); });
-  socket.on('state', (v) => { skew = v.now - Date.now(); V = v; render(); });
+  socket.on('state', (v) => {
+    const was = V;
+    skew = v.now - Date.now();
+    V = v;
+    if (v.hand && !v.hand.ended && (!was || was.handNo !== v.handNo)) track('hand_started');
+    if (v.hand && v.hand.ended && was && was.handNo === v.handNo && was.hand && !was.hand.ended) track('hand_finished');
+    render();
+  });
   socket.on('kicked', () => { joined = false; clearCreds(code); RTC.dropAll(); blockingMessage('The host removed you from this table.'); });
   socket.on('replaced', () => { joined = false; RTC.dropAll(); blockingMessage('This table is now open in another tab or on another device.'); });
   socket.on('gone', () => { joined = false; RTC.dropAll(); blockingMessage('This table has closed. Start a new one from the front page.'); });
@@ -399,7 +409,7 @@
 
   function renderTop(v) {
     $('#tableName').textContent = v.name;
-    document.title = `${v.name} | Claude Poker`;
+    document.title = 'Claude Poker table';
     $('#gamePill').textContent = gameLabel(v);
     $('#gamePill').classList.add('clickable');
     $('#feltGame').textContent = gameLabel(v);
@@ -1043,6 +1053,7 @@
       onOpen: (form) => {
         form.querySelector('[data-copy]').addEventListener('click', async () => {
           const input = form.querySelector('.linkbox input');
+          track('claude_link_copied');
           try { await navigator.clipboard.writeText(input.value); toast('Link copied. Paste it into Claude.'); } catch (e) { input.select(); }
         });
         const st = form.querySelector('[data-start]');

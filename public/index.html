@@ -11,6 +11,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Hind:wght@400;500;600;700&family=Rozha+One&display=swap" rel="stylesheet">
   <link rel="icon" href="%BASE%/logo.svg" type="image/svg+xml">
   <link rel="stylesheet" href="%BASE%/styles.css">
+  <!--ANALYTICS-->
 </head>
 <body>
 <div id="app">
@@ -70,7 +71,7 @@
     <div class="landing-inner narrow">
       <h1 class="wordmark small">Claude Poker</h1>
       <form id="linkJoinForm" class="entry-card" autocomplete="off">
-        <h2 id="joinTitle">Join the table</h2>
+        <h2 id="joinTitle" data-clarity-mask="true">Join the table</h2>
         <label>Your name<input name="name" required maxlength="20" autocomplete="nickname"></label>
         <button class="btn primary" type="submit">Join table</button>
         <p class="hint">Your browser will ask for your camera and mic so the table can see and hear you.</p>
@@ -85,7 +86,7 @@
     <header class="topbar">
       <div class="brand">
         <span class="wordmark tiny">Claude Poker</span>
-        <span class="table-name" id="tableName"></span>
+        <span class="table-name" id="tableName" data-clarity-mask="true"></span>
       </div>
       <div class="top-actions">
         <button class="pill game-pill" id="gamePill" type="button"></button>
@@ -97,7 +98,7 @@
       </div>
     </header>
 
-    <main class="stage">
+    <main class="stage" data-clarity-mask="true">
       <div class="table-area">
         <div class="requests" id="requests"></div>
         <div class="ai-caption" id="aiCaption" hidden></div>
@@ -145,15 +146,15 @@
         <button class="ai-btn" id="aiBtn" type="button" hidden></button>
       </div>
       <div class="dock-hand" id="dockHand"></div>
-      <div class="dock-actions" id="dockActions"></div>
+      <div class="dock-actions" id="dockActions" data-clarity-mask="true"></div>
       <div class="dock-seat" id="dockSeat"></div>
     </footer>
   </section>
 
-  <div id="modal" class="modal" hidden>
+  <div id="modal" class="modal" hidden data-clarity-mask="true">
     <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle"></div>
   </div>
-  <div id="toasts" class="toasts" aria-live="polite"></div>
+  <div id="toasts" class="toasts" aria-live="polite" data-clarity-mask="true"></div>
   <div id="audioSink" hidden></div>
 </div>
 <!--CONFIG-->
