@@ -4,17 +4,51 @@
   "installCommand": "npm install --omit=dev --no-audit --no-fund",
   "buildCommand": "node scripts/build-vercel.js",
   "outputDirectory": "dist",
+  "regions": [
+    "bom1"
+  ],
   "redirects": [
-    { "source": "/", "destination": "/homapoker/", "permanent": false },
-    { "source": "/homapoker", "destination": "/homapoker/", "permanent": false }
+    {
+      "source": "/",
+      "destination": "/homapoker/",
+      "permanent": false
+    },
+    {
+      "source": "/homapoker",
+      "destination": "/homapoker/",
+      "permanent": false
+    }
   ],
   "rewrites": [
-    { "source": "/homapoker/api/:op", "destination": "/api/homa?op=:op" },
-    { "source": "/homapoker/t/:code", "destination": "/homapoker/index.html" }
+    {
+      "source": "/homapoker/api/:op",
+      "destination": "/api/homa?op=:op"
+    },
+    {
+      "source": "/homapoker/t/:code",
+      "destination": "/homapoker/index.html"
+    }
   ],
   "headers": [
-    { "source": "/homapoker/(.*)", "headers": [{ "key": "Permissions-Policy", "value": "camera=(self), microphone=(self)" }] }
+    {
+      "source": "/homapoker/(.*)",
+      "headers": [
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(self), microphone=(self)"
+        }
+      ]
+    }
   ],
-  "functions": { "api/homa.js": { "maxDuration": 15 } },
-  "crons": [{ "path": "/api/homa?op=keepalive", "schedule": "30 4 * * *" }]
+  "functions": {
+    "api/homa.js": {
+      "maxDuration": 15
+    }
+  },
+  "crons": [
+    {
+      "path": "/api/homa?op=keepalive",
+      "schedule": "30 4 * * *"
+    }
+  ]
 }
